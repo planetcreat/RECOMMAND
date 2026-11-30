@@ -6,7 +6,7 @@
 
 통합 실행판은 메인 테마와 행성곡 네 곡을 스테레오 Opus 음원으로 내장하고 Web Audio에서 루프 재생한다. 기본은 꺼짐이다. 오른쪽 위 배경음악 메뉴에서 켜기·끄기와 음량을 조절한다. 음악 설정은 `recommand-music-v1`에 보관하며 게임 진행 기록과 분리한다.
 
-- 메인 테마 「첫 신호」는 116 BPM이다. 플루트와 하프로 시작해 피아노가 박을 잡고, 중간에는 낮은 첼로를 넣었다. 오프닝과 엔딩 크레딧에 사용한다.
+- 메인 테마 「첫 신호」는 120 BPM의 32마디 곡이다. 하프 리듬과 피아노 저음 위로 플루트가 주제를 연주한다. 타악기가 들어와 곡이 커지고, 중간에는 피아노와 첼로가 주제를 이어받는다. 오프닝과 엔딩 크레딧에 사용한다. 인코딩 경계 양쪽으로 0.12초의 연주를 따로 담아 두고, 재생은 그 안쪽 64초를 반복한다.
 - 유온 「남겨진 숨」은 82 BPM의 업라이트 피아노와 플루트 중심이다.
 - 쇄해 「닻 아래의 물결」은 느린 두 박을 하프 세 음으로 나누고 첼로 선율을 얹었다. BPM은 큰 박 기준 58이다.
 - 무명 「눈에 남은 이름」은 57 BPM의 세 박에 피아노와 첼로, 가끔 울리는 종을 배치했다.
@@ -28,6 +28,9 @@
 | flute-mid.wav | `Woodwinds/Flute/susvib/LDFlute_susvib_A4_v1_1.wav` |
 | flute-high.wav | `Woodwinds/Flute/susvib/LDFlute_susvib_E5_v1_1.wav` |
 | glock.wav | `Percussion/Glock/glock_medium_C6.wav` |
+| theme-snare.wav | `Percussion/Snare2-HitNS_v1_rr1_Sum.wav` |
+| theme-tamb-1.wav | `Miscellania Raw/Misc 2/tamb2_1.wav` |
+| theme-tamb-2.wav | `Miscellania Raw/Misc 2/tamb2_2.wav` |
 
 행성 이동 때 이전 곡을 줄이고 새 곡을 올린다. 숨긴 탭에서는 연주 예약과 오디오 컨텍스트를 정지한다. 음악은 통합판에 제공하며 개별 행성 HTML과 보스전 별도 음악은 후속 작업이다.
 

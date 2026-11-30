@@ -7,6 +7,26 @@ export const PLANET_TRACKS={
 };
 
 export const MUSIC_KEY='recommand-music-v1';
+export const THEME_LOOP_PADDING=.12;
+export const THEME_LOOP_SECONDS=64;
+
+// The same notes sit before the loop start and just before the loop end.
+// Blend the two decodes so the last sample leads into the start's own pre-roll.
+function prepareThemeLoop(buffer){
+ const start=Math.round(THEME_LOOP_PADDING*buffer.sampleRate);
+ const end=start+Math.round(THEME_LOOP_SECONDS*buffer.sampleRate);
+ const blend=Math.round(.012*buffer.sampleRate);
+ if(!blend||end>buffer.length)return buffer;
+ for(let channel=0;channel<buffer.numberOfChannels;channel++){
+  const samples=buffer.getChannelData(channel);
+  for(let i=0;i<blend;i++){
+   const mix=.5-.5*Math.cos(Math.PI*i/(blend-1));
+   const index=end-blend+i;
+   samples[index]+=mix*(samples[start-blend+i]-samples[index]);
+  }
+ }
+ return buffer;
+}
 export function readMusicSettings(read){
  try{const p=JSON.parse(read(MUSIC_KEY)||'{}');return{enabled:p?.enabled===true,volume:typeof p?.volume==='number'&&Number.isFinite(p.volume)?Math.max(0,Math.min(1,p.volume)):.35};}
  catch{return{enabled:false,volume:.35};}
@@ -80,7 +100,9 @@ export class PlanetMusic{
  buffer(chapter){
   if(!this.buffers.has(chapter)){
    const bytes=Uint8Array.from(atob(this.clips[chapter]),char=>char.charCodeAt(0));
-   const decoded=this.context.decodeAudioData(bytes.buffer).catch(error=>{
+   const decoded=this.context.decodeAudioData(bytes.buffer).then(buffer=>
+    chapter==='theme'?prepareThemeLoop(buffer):buffer
+   ).catch(error=>{
     this.buffers.delete(chapter);throw error;
    });
    this.buffers.set(chapter,decoded);
@@ -98,8 +120,12 @@ export class PlanetMusic{
    if(this.pending!==request||!this.enabled||this.hidden)return true;
    const ctx=this.context,source=ctx.createBufferSource(),bus=ctx.createGain();
    source.buffer=buffer;source.loop=true;bus.gain.value=0;
+   if(chapter==='theme'){
+    source.loopStart=THEME_LOOP_PADDING;
+    source.loopEnd=THEME_LOOP_PADDING+THEME_LOOP_SECONDS;
+   }
    source.connect(bus);bus.connect(this.master);
-   source.start();
+   source.start(0,source.loopStart||0);
    this.retire();
    this.track={chapter,source,bus};
    bus.gain.setTargetAtTime(1,ctx.currentTime,.6);
