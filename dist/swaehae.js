@@ -6,7 +6,7 @@ import {makeBossModel} from './boss-models.js';
 import {SoftwareRenderer} from './software.js';
 import {CombatVFX,combatSpritePose} from './vfx.js';
 import {clamp,normalize,resolveMove,seeded,distance,MotionPresenter,CharacterMotor,FixedStepClock,motionTelemetry} from './math.js';
-import {TIDE_SAVE_KEY,TIDE_INITIAL,tideState,harborTideVisual,tideDescription,observeTide,tideIntel,loadTide,writeTide,SWAEHAE_SCENES,boatAction,tickBoat,boatPosition,boatHint} from './tide.js';
+import {TIDE_SAVE_KEY,TIDE_INITIAL,HARBOR_START,HARBOR_LIMITS,tideState,harborTideVisual,tideDescription,observeTide,tideIntel,loadTide,writeTide,SWAEHAE_SCENES,boatAction,tickBoat,boatPosition,boatHint} from './tide.js';
 import {BELROK,createBelrok,startBelrok,tickBelrok,hitBelrok,dashBelrok,divertBelrok,belrokPhaseText,BELROK_CLUE,BELROK_ENDING} from './belrok.js';
 const el=id=>document.getElementById(id);
 let seaRenderer;
@@ -20,13 +20,15 @@ const seaHeight=()=>0,seaVFX=new CombatVFX(seaRenderer,seaHeight),seaKeys=new Se
 const seaSaveGuard=chapterSaveGuard(key=>localStorage.getItem(key),TIDE_SAVE_KEY);
 const seaLoad=loadTide(key=>localStorage.getItem(key));
 let seaState=seaLoad.state??structuredClone(TIDE_INITIAL),seaPaused=false,seaDialog=null,seaClock=0,seaCooldown=0,seaSaveFailed=false,seaSaveConflict=false,backupCanSave=()=>true;
-const seaPlayer={x:0,z:10,face:{x:0,z:-1},walk:0};
+const seaPlayer={...(seaState.player??HARBOR_START),face:{x:0,z:-1},walk:0};
 const seaMotion=new MotionPresenter(seaPlayer),seaMotor=new CharacterMotor();let seaVisual=seaMotion.sample(seaPlayer);
 const seaBoss=createBelrok();let seaArena=false,seaTideVisual=harborTideVisual(tideState(seaState.gates));
 const seaSaveBlocked=seaLoad.unreadable&&!seaLoad.state;
 function saveSea(){
  if(!backupCanSave())return true;
  if(seaSaveBlocked)return false;
+ if(!seaArena&&(seaState.player||seaPlayer.x!==HARBOR_START.x||seaPlayer.z!==HARBOR_START.z))
+  seaState.player={x:seaPlayer.x,z:seaPlayer.z};
  try{seaSaveGuard.write(()=>writeTide(localStorage,seaState));seaSaveFailed=seaSaveConflict=false;return true;}
  catch(error){seaSaveFailed=true;seaSaveConflict=error.code==='RECOMMAND_SAVE_CONFLICT';return false;}
 }
@@ -50,7 +52,7 @@ function seaInteract(){if(seaPaused)return;if(seaDialog){seaAdvance();return;}
  if(seaArena){
   if(seaBoss.active){divertBelrok(seaBoss,seaPlayer,seaState.boat.stage==='complete');return;}
   if(seaState.boss.defeated&&!seaState.boss.rewritten&&distance(seaPlayer,BELROK)<4){seaTalk('RE:COMMAND · 돌아올 길을 지켜라',BELROK_ENDING,()=>{seaState.boss.rewritten=true;saveSea();seaArena=false;seaPlayer.x=0;seaPlayer.z=10;seaEffects.length=0;});return;}
-  if(distance(seaPlayer,BELROK.entry)<4){seaArena=false;seaPlayer.x=0;seaPlayer.z=-29;seaEffects.length=0;}return;
+  if(distance(seaPlayer,BELROK.entry)<4){seaArena=false;seaPlayer.x=0;seaPlayer.z=-29;seaEffects.length=0;saveSea();}return;
  }
  const o=seaNearest();if(!o)return;
  if(o.kind==='docklog'){seaTalk(o.name,dockLogLines,()=>{seaState.dockLogRead=true;});return;}
@@ -334,7 +336,7 @@ function seaDraw(alpha=1,dt=1/60){seaVisual=seaMotion.sample(seaPlayer,alpha,dt,
  const nearest=seaNearest();el('chapterPrompt').textContent=nearest&&!seaDialog?'E · '+nearest.name:'';el('tideStatus').textContent=tideDescription(seaState.gates);const notice=el('chapterSaveNotice'),saveMessage=seaSaveNotice();if(notice.textContent!==saveMessage)notice.textContent=saveMessage;el('chapterRecord').textContent='수압 관측 '+seaState.observations.filter(Boolean).length+' / 3'+(tideIntel(seaState)?' · 역류 원리 발견':'')+(seaSaveFailed?' · 저장 불가':'');el('chapterObjective').textContent=seaState.boss.rewritten?'쇄해 1막 완료 · 돌아올 길을 지켜라.':seaState.boss.defeated?'문지기의 수문에서 남은 명령을 다시 쓰세요.':seaState.foregate?'북쪽 수문을 조사해 벨로크에 도전하세요.':!seaState.introduced?'제방지기 나루와 대화하세요.':status==='circulation'?'내려간 보행교를 건너 북쪽 수문을 조사하세요.':'두 수문의 흐름을 바꾸고 수압계를 관측하세요.';
  el('boatQuest').classList.toggle('hidden',!b.met);el('boatTitle').textContent=b.stage==='unknown'?'도하의 작은 부탁':b.stage==='complete'?'돌아오는 배 · 완료':'히든 퀘스트 · 돌아오는 배';el('boatHint').textContent=boatHint(seaState);el('boatProgress').textContent=b.stage==='sailing'?Math.floor(b.elapsed/14*100)+'%':b.stage==='complete'?'획득: 물길의 기억':'';
 }
-function seaTick(dt){seaMotion.capture(seaPlayer);if(seaPaused||seaDialog){seaMotor.stop(seaPlayer);return;}if(seaArena){seaArenaTick(dt);return;}seaClock+=dt;if(tickBoat(seaState,dt))saveSea();seaCooldown=Math.max(0,seaCooldown-dt);let x=Number(seaKeys.has('d')||seaKeys.has('arrowright'))-Number(seaKeys.has('a')||seaKeys.has('arrowleft')),z=Number(seaKeys.has('s')||seaKeys.has('arrowdown'))-Number(seaKeys.has('w')||seaKeys.has('arrowup'));const d=normalize(x,z);if(x||z){seaPlayer.face=d;seaPlayer.walk+=dt*9;}const blockers=tideState(seaState.gates)==='circulation'?seaObstacles:[...seaObstacles,...Array.from({length:13},(_,i)=>({x:-3+i*.5,z:-24,r:.42}))];const p=seaMotor.move(seaPlayer,d,dt,{obstacles:blockers});seaPlayer.x=clamp(p.x,-18.5,18.5);seaPlayer.z=clamp(p.z,-40,16);for(let i=seaEffects.length-1;i>=0;i--)if((seaEffects[i].life-=dt)<=0)seaEffects.splice(i,1);}
+function seaTick(dt){seaMotion.capture(seaPlayer);if(seaPaused||seaDialog){seaMotor.stop(seaPlayer);return;}if(seaArena){seaArenaTick(dt);return;}seaClock+=dt;if(tickBoat(seaState,dt))saveSea();seaCooldown=Math.max(0,seaCooldown-dt);let x=Number(seaKeys.has('d')||seaKeys.has('arrowright'))-Number(seaKeys.has('a')||seaKeys.has('arrowleft')),z=Number(seaKeys.has('s')||seaKeys.has('arrowdown'))-Number(seaKeys.has('w')||seaKeys.has('arrowup'));const d=normalize(x,z);if(x||z){seaPlayer.face=d;seaPlayer.walk+=dt*9;}const blockers=tideState(seaState.gates)==='circulation'?seaObstacles:[...seaObstacles,...Array.from({length:13},(_,i)=>({x:-3+i*.5,z:-24,r:.42}))];const p=seaMotor.move(seaPlayer,d,dt,{obstacles:blockers});seaPlayer.x=clamp(p.x,-HARBOR_LIMITS.width,HARBOR_LIMITS.width);seaPlayer.z=clamp(p.z,HARBOR_LIMITS.far,HARBOR_LIMITS.near);for(let i=seaEffects.length-1;i>=0;i--)if((seaEffects[i].life-=dt)<=0)seaEffects.splice(i,1);}
 function seaAttack(kind){if(seaPaused||seaDialog)return;if(seaArena){if(!hitBelrok(seaBoss,seaPlayer,kind))return;}else{if(seaCooldown>0)return;seaCooldown=kind==='wave'?.75:.38;}seaEffects.push({kind,x:seaPlayer.x,z:seaPlayer.z,angle:Math.atan2(seaPlayer.face.z,seaPlayer.face.x),life:kind==='wave'?.75:.32,max:kind==='wave'?.75:.32});}
 function seaArenaTick(dt){
  const b=seaBoss;seaClock+=dt;tickBelrok(b,seaPlayer,dt);
@@ -366,7 +368,7 @@ el('chapterJournal').onclick=()=>{if(seaDialog||seaPaused||seaArena)return;const
  ...(s.dockLogRead?[dockLog.name+'\n\n'+dockLogLines.join('\n\n')]:[])
 ]);};
 el('seaSlash').onpointerdown=e=>{e.preventDefault();seaAttack('slash');};el('seaWave').onclick=()=>seaAttack('wave');el('seaDash').onclick=()=>{if(seaArena&&!seaDialog&&!seaPaused)dashBelrok(seaBoss);};
-el('seaPractice').onclick=()=>{if(!seaState.boss.defeated||seaArena||seaDialog||seaPaused)return;seaArena=true;seaEffects.length=0;seaKeys.clear();startBelrok(seaBoss,seaPlayer);seaPlayer.face={x:0,z:-1};};
+el('seaPractice').onclick=()=>{if(!seaState.boss.defeated||seaArena||seaDialog||seaPaused)return;saveSea();seaArena=true;seaEffects.length=0;seaKeys.clear();startBelrok(seaBoss,seaPlayer);seaPlayer.face={x:0,z:-1};};
 el('chapterPause').onclick=pauseSea;el('chapterNext').onclick=seaAdvance;el('chapterInteract').onclick=seaInteract;
 for(const b of document.querySelectorAll('[data-sea-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);seaKeys.add(b.dataset.seaKey);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>seaKeys.delete(b.dataset.seaKey);}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(seaDialog&&e.repeat&&(k==='enter'||k===' ')){e.preventDefault();return;}if(['BUTTON','A'].includes(e.target?.tagName)&&['enter',' '].includes(k))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;if(k==='escape'){pauseSea();return;}if(seaPaused)return;if(k==='e'||k==='enter'&&seaDialog){seaInteract();return;}if(seaDialog)return;seaKeys.add(k);if(seaArena&&(k==='k'||k===' '))dashBelrok(seaBoss);if(k==='j')seaAttack('slash');if(k==='l')seaAttack('wave');});addEventListener('keyup',e=>seaKeys.delete(e.key.toLowerCase()));addEventListener('blur',seaBlur);document.addEventListener('visibilitychange',()=>{if(document.hidden){seaKeys.clear();seaPauseInBackground();saveSea();}});addEventListener('pagehide',saveSea);

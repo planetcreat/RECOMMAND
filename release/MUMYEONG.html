@@ -605,6 +605,8 @@ function visualTerrain(x,z,planet='garden'){
 }
 
 const TIDE_SAVE_KEY='recommand-swaehae-v1';
+const HARBOR_START={x:0,z:10};
+const HARBOR_LIMITS={width:18.5,far:-40,near:16};
 const TIDE_INITIAL={v:1,arrival:false,introduced:false,gates:[false,false],observations:[false,false,false],foregate:false,dockLogRead:false,boat:{met:false,stage:'unknown',elapsed:0},boss:{defeated:false,rewritten:false}};
 const BOAT_SECONDS=14;
 const BOAT_STAGES=['unknown','charted','repaired','sailing','returned','complete'];
@@ -634,7 +636,22 @@ function harborTideVisual(status,previous,dt=0){
 function tideDescription(gates){return{sealed:'두 수문이 닫혀 있다. 항구 쪽 수압만 높아진다.',filling:'서쪽 저류지로 물이 들어간다. 오래된 벽면의 눈금이 잠긴다.',draining:'동쪽 배수로로 물이 빠진다. 물 아래에 묻혔던 되돌림 표식이 나타난다.',circulation:'물이 고이지 않고 순환한다. 중앙 보행교의 잠금이 풀렸다.'}[tideState(gates)];}
 function observeTide(state){const i=['filling','draining','circulation'].indexOf(tideState(state.gates));if(i>=0)state.observations[i]=true;return state;}
 function tideIntel(state){return state.observations.every(Boolean);}
-function decodeTide(raw){const s=typeof raw==='string'?JSON.parse(raw):raw;const bools=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>typeof x==='boolean');if(s?.v!==1||!['arrival','introduced','foregate'].every(k=>typeof s[k]==='boolean')||!bools(s.gates,2)||!bools(s.observations,3)||s.foregate&&!s.introduced||s.dockLogRead!==undefined&&typeof s.dockLogRead!=='boolean')throw Error('쇄해의 기록을 읽을 수 없습니다.');const b=s.boat===undefined?{...TIDE_INITIAL.boat}:s.boat;if(!b||typeof b.met!=='boolean'||!BOAT_STAGES.includes(b.stage)||!Number.isFinite(b.elapsed)||b.elapsed<0||b.elapsed>BOAT_SECONDS||b.stage!=='unknown'&&(!b.met||!s.introduced||!s.observations.every(Boolean))||['returned','complete'].includes(b.stage)&&b.elapsed!==BOAT_SECONDS||['unknown','charted','repaired'].includes(b.stage)&&b.elapsed!==0)throw Error('종이배의 기록을 읽을 수 없습니다.');const boss=s.boss===undefined?{...TIDE_INITIAL.boss}:s.boss;if(!boss||typeof boss.defeated!=='boolean'||typeof boss.rewritten!=='boolean'||boss.defeated&&!s.foregate||boss.rewritten&&!boss.defeated)throw Error('벨로크의 기록을 읽을 수 없습니다.');return{v:1,arrival:s.arrival,introduced:s.introduced,gates:[...s.gates],observations:[...s.observations],foregate:s.foregate,dockLogRead:s.dockLogRead??false,boat:{met:b.met,stage:b.stage,elapsed:b.elapsed},boss:{defeated:boss.defeated,rewritten:boss.rewritten}};}
+function harborPosition(player){
+ if(!Number.isFinite(player?.x)||!Number.isFinite(player?.z))return null;
+ const {x,z}=player;
+ if(Math.abs(x)>HARBOR_LIMITS.width||z<HARBOR_LIMITS.far||z>HARBOR_LIMITS.near)return null;
+ return{x,z};
+}
+function decodeTide(raw){
+ const s=typeof raw==='string'?JSON.parse(raw):raw, bools=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>typeof x==='boolean');
+ if(s?.v!==1||!['arrival','introduced','foregate'].every(k=>typeof s[k]==='boolean')||!bools(s.gates,2)||!bools(s.observations,3)||s.foregate&&!s.introduced||s.dockLogRead!==undefined&&typeof s.dockLogRead!=='boolean')throw Error('쇄해의 기록을 읽을 수 없습니다.');
+ const b=s.boat===undefined?TIDE_INITIAL.boat:s.boat;
+ if(!b||typeof b.met!=='boolean'||!BOAT_STAGES.includes(b.stage)||!Number.isFinite(b.elapsed)||b.elapsed<0||b.elapsed>BOAT_SECONDS||b.stage!=='unknown'&&(!b.met||!s.introduced||!s.observations.every(Boolean))||['returned','complete'].includes(b.stage)&&b.elapsed!==BOAT_SECONDS||['unknown','charted','repaired'].includes(b.stage)&&b.elapsed!==0)throw Error('종이배의 기록을 읽을 수 없습니다.');
+ const boss=s.boss===undefined?TIDE_INITIAL.boss:s.boss;
+ if(!boss||typeof boss.defeated!=='boolean'||typeof boss.rewritten!=='boolean'||boss.defeated&&!s.foregate||boss.rewritten&&!boss.defeated)throw Error('벨로크의 기록을 읽을 수 없습니다.');
+ const player=harborPosition(s.player);
+ return{v:1,arrival:s.arrival,introduced:s.introduced,gates:[...s.gates],observations:[...s.observations],foregate:s.foregate,dockLogRead:s.dockLogRead??false,boat:{met:b.met,stage:b.stage,elapsed:b.elapsed},boss:{defeated:boss.defeated,rewritten:boss.rewritten},...(player?{player}:{})};
+}
 function loadTide(read){
  let unreadable=false;
  for(const [suffix,source] of [['','primary'],['.backup','backup']]){

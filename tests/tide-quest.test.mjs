@@ -54,11 +54,27 @@ function chapterBoot(saved,records={}){
  const graphics='class Geometry{constructor(){this.data=[];}quad(){}tri(){}cone(){}ring(){}disc(){}}class Renderer{texture(k){return k;}upload(g){return g;}begin(){}mesh(){}drawDynamic(){}sprite(){}finish(){}}';
  const source=[read('backup-bridge.js'),read('math.js'),graphics,read('vfx.js'),read('art.js'),read('boss-models.js'),read('tide.js'),read('late-state.js'),read('belrok.js'),read('swaehae.js'),'this.qa={state:seaState,player:seaPlayer,boss:seaBoss,arena:()=>seaArena,attack:seaAttack,interact:seaInteract,advance:seaAdvance,tick:seaTick,draw:seaDraw,nearest:seaNearest,dialog:()=>seaDialog,pause:pauseSea};'].join('\n').replace(/^import .*;\r?\n/gm,'').replace(/\bexport /g,'');vm.runInContext(source,box);
  const close=()=>{let n=0;while(box.qa.dialog()&&n++<30)box.qa.advance();};
- return {a:box.qa,els,storage,close,location:box.location,key:key=>events.keydown({key,preventDefault(){}}),
+ return {a:box.qa,els,storage,close,location:box.location,key:key=>events.keydown({key,preventDefault(){}}),pagehide:()=>events.pagehide(),
   blur:(focused=false)=>{events.blur();hostFocused=focused;for(const run of timers.splice(0))run();},
   hide:()=>{doc.hidden=true;events.visibilitychange();},paused:()=>box.recommandSea.snapshot().paused,
   visit:(x,z)=>{box.qa.player.x=x;box.qa.player.z=z;box.qa.interact();}};
 }
+
+test('Swaehae resumes the harbor position and saves an outside checkpoint during combat',()=>{
+ const s={...ready(),arrival:true,foregate:true,gates:[true,true]};
+ const older=chapterBoot(s);
+ assert.equal(older.a.player.z,10);
+ older.visit(0,-32);
+ older.close();
+ assert(older.a.arena());
+ older.pagehide();
+ const resumed=chapterBoot(JSON.parse(older.storage.get(TIDE_SAVE_KEY)));
+ assert.equal(resumed.a.player.z,-32);
+ assert.equal(resumed.a.arena(),false);
+ const invalid=chapterBoot({...s,player:{x:0,z:-54}});
+ assert.equal(invalid.a.player.z,10);
+ assert.equal(invalid.a.state.foregate,true);
+});
 
 test('the departure explains the next chapter before moving on, after the harbor story ends',()=>{
  const unfinished=chapterBoot({...initial(),arrival:true});
