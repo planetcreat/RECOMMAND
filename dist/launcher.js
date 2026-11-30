@@ -3,6 +3,7 @@ import {createJourneyBackupUI} from './journey-backup-ui.js';
 import {PROLOGUE,ARRIVAL_BRIEFINGS,BRIEFING_KEY,readBriefingSeen,pendingBriefing} from './briefing.js';
 import {PlanetMusic,PLANET_TRACKS,MUSIC_KEY,readMusicSettings} from './music.js';
 import {NarrationPlayer} from './narration.js';
+import {journeyStory} from './journey-story.js';
 // chapters, assets and names are embedded by build-launcher.mjs.
 const launchParams=new URLSearchParams(window.location?.search||'');
 const qaNames=launchParams.getAll('qa');
@@ -53,7 +54,32 @@ document.getElementById('briefBack').onclick=()=>{if(pageIndex){pageIndex--;rend
 document.getElementById('briefSkip').onclick=finishBriefing;
 document.getElementById('briefVoice').onclick=()=>{voiceOn=!voiceOn;document.getElementById('briefVoice').textContent=voiceOn?'음성 끄기':'음성 듣기';narrate();};
 modal.addEventListener('cancel',e=>{e.preventDefault();finishBriefing();});
-document.getElementById('journeyHelp').onclick=()=>showBriefing([...PROLOGUE,...(ARRIVAL_BRIEFINGS[selected]||[])],selected||'yuon',true);
+const storyPanel=document.getElementById('journeyStory');
+const journeyHelp=document.getElementById('journeyHelp');
+journeyHelp.onclick=()=>{
+ const list=document.getElementById('journeyChapters');
+ const entries=journeyStory(key=>journeyStorage.getItem(key)).map(({title,premise,outcome})=>{
+  const chapter=document.createElement('li');
+  const heading=document.createElement('h3');
+  const body=document.createElement('p');
+  heading.textContent=title;
+  body.textContent=premise;
+  chapter.append(heading,body);
+  if(outcome){
+   const result=document.createElement('p');
+   result.className='storyOutcome';
+   result.textContent='남긴 결정 · '+outcome;
+   chapter.append(result);
+  }
+  return chapter;
+ });
+ list.replaceChildren(...entries);
+ storyPanel.showModal();
+ document.getElementById('journeyStoryTitle').focus();
+ storyPanel.scrollTop=0;
+};
+document.getElementById('closeJourneyStory').onclick=()=>storyPanel.close();
+document.getElementById('replayBriefing').onclick=()=>{storyPanel.close();showBriefing([...PROLOGUE,...(ARRIVAL_BRIEFINGS[selected]||[])],selected||'yuon',true);};
 document.getElementById('loadRetry').onclick=()=>{if(selected)loadChapter(selected);};
 for(const button of document.querySelectorAll('[data-chapter]')){button.onclick=()=>openChapter(button.dataset.chapter);button.disabled=false;}
 document.getElementById('journeyHelp').disabled=false;

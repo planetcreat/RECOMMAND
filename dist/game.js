@@ -99,7 +99,7 @@ function finishEnding(rewrite){
  ]:[
  '[공격 명령 중지. 기존 보존 경계 유지.]\n숲의 생명들이 조용해진다. 주민들은 안전해졌지만, 숲 밖으로 나가는 문은 여전히 닫혀 있다.',
  '루미는 한동안 당신의 손을 바라본다.\n“이번에는 아무도 다치지 않았네요. 그런데…… 우리가 어디로 가고 싶은지는 안 물어보네요.”',
- '유온는 잠시 평온해졌다.\n관문 너머에서 다른 별의 신호가 들려온다.'
+ '유온은 잠시 평온해졌다.\n관문 너머에서 다른 별의 신호가 들려온다.'
  ],()=>toast('첫 행성 구간 완료 · 관문에서 다음 별의 신호를 확인하세요.'));
 }
 const groundY=(x,z)=>Math.sin(x*.13)*Math.cos(z*.11)*.18;
@@ -202,7 +202,7 @@ function interact(){
  if(!started||paused||study||contextLost)return;if(dialog){advance();return;}const o=nearest();if(!o)return;
  if(o.kind==='npc'){
  if(state.quest>0&&state.memories.some(Boolean)&&!state.bond){showDialog('루미 · 남겨진 대화',['기록을 봤군요. 당신은 제가 명령을 따르는 기록 장치라고 생각하나요?\n처음에는 저도 그렇게 생각했어요.','하지만 오늘은 숲의 소리보다 당신 발소리가 먼저 들렸어요.\n당신이 돌아오지 않을까 봐, 기록을 세 번이나 잘못 썼거든요.','당신은 목적지를 묻는 대신, 루미가 어디로 가고 싶은지 묻는다.\n“아직 모르겠어요. 같이 찾아도 되나요?”\n명령 목록에 없던 대답이 기록된다.'],()=>{state.bond=true;save();toast('루미와의 대화가 기억에 남았다.');});return;}
- if(state.quest===0)showDialog('루미 · 숲의 기록자',['깨어났군요. 이곳은 유온. 한때 스스로 숨 쉬던 별이었어요.\n지금은 수호 장치가 숲의 생명들을 공격하고 있어요.','길을 따라 세 제단을 찾아 주세요. 주변의 뒤틀린 생명을 진정시킨 뒤, 제단에 손을 대면 됩니다.\nJ 검격 · K/Space 회피 · L 별의 파동','이상하네요. 당신에게 처음 부탁하는 일인데……\n오래전에 같은 대답을 들은 것 같아요.'],()=>{state.quest=1;toast('세 제단을 정화하세요. 지도에서 금빛 마름모를 찾으세요.');});
+ if(state.quest===0)showDialog('루미 · 숲의 기록자',['루미: “여긴 유온이에요. 숲을 지키던 장치가 지금은 숲에 사는 것들을 공격하고 있어요.”\n당신은 이곳에 오기 전의 일을 떠올리려 하지만, 아무것도 기억나지 않는다.','루미: “제단이 잠긴 뒤부터 공격이 시작됐어요. 길을 따라 세 제단을 찾아 주세요. 주변을 진정시킨 다음 제단에 손을 대면 돼요.”\nJ 검격 · K/Space 회피 · L 별의 파동','주인공: “당신은 나를 알아요?”\n루미: “당신이 숲의 기록을 함께 봐 주면, 저도 확인할 수 있을 것 같아요.”'],()=>{state.quest=1;toast('세 제단을 정화하세요. 지도에서 금빛 마름모를 찾으세요.');});
  else showDialog('루미',[state.complete?'당신은 숲을 살렸어요. 하지만 다른 별들은 아직 이전의 명령 아래 잠들어 있어요.':state.seals.every(Boolean)?'북쪽, 오래된 수호자가 눈을 떴어요.\n먼저 공격 신호를 보고 피하세요. 커다란 원이 차오르면 충격파가 옵니다.':'세 제단은 길을 따라 이어져 있어요.\n숲 바깥의 기록도 살펴보세요. 제단과는 다른 진실이 남아 있을지 몰라요.']);
  }
  if(o.kind==='survey'){state.surveyRecord=true;showDialog(OLD_SURVEY.name,[OLD_SURVEY.text],save);}
@@ -248,9 +248,9 @@ function interact(){
  if(o.kind==='boss'){
  if(!state.seals.every(Boolean)){toast('세 제단의 연결이 끊겨 있다. 수호자는 잠들어 있다.');return;}
  if(!state.boss){toast('수호자의 공격 신호를 보고 회피하세요.');return;}
- showDialog('수호자의 마지막 기록',['[보존 명령 제0001호. 발령자: 당신.]\n[외부 간섭을 차단한다. 거주민의 이탈을 허용하지 않는다.]','수호자는 숲을 지키고 있었다. 당신이 명령한 방식으로.\n과거의 이유는 아직 알 수 없다. 하지만 지금의 선택은 당신에게 있다.'],finalChoice);
+ showDialog('수호자의 마지막 기록',['[보존 명령 제0001호. 발령자: 당신.]\n[외부 간섭을 차단한다. 거주민의 이탈을 허용하지 않는다.]','주인공: “날 알아봤던 거군요. 내가 이 장치에 문을 닫으라고 했으니까.”\n루미: “왜 그랬는지는 더 알아봐야 해요. 지금 이 숲에 남길 명령부터 정해요.”'],finalChoice);
  }
- if(o.kind==='portal'){player.hp=100;if(!state.complete)showDialog('별의 관문',['관문이 희미한 온기를 전한다. 생명력이 회복되었다.\n멀리 세 별의 신호가 들린다. 지금은 유온의 목소리에 귀를 기울이자.']);else showDialog('쇄해로 이어지는 신호',['바람 사이로 물이 차오르는 소리가 들린다.\n“제방은 안전합니다. 출항은 허가되지 않았습니다.”','루미는 기록장을 덮는다.\n“이번에는, 문이 닫힌 이유부터 물어봐요.”\n다음 장: 쇄해 · 닫힌 길의 바다'], ()=>{if(!save()){toast('저장하지 못해 유온에 머뭅니다. 진행을 파일로 남길 수 있습니다.');return;}if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter:'swaehae'},'*');else location.href='swaehae.html';});}
+ if(o.kind==='portal'){player.hp=100;if(!state.complete)showDialog('별의 관문',['관문이 희미한 온기를 전한다. 생명력이 회복되었다.\n멀리 세 별의 신호가 들린다. 지금은 유온의 목소리에 귀를 기울이자.']);else showDialog('쇄해로 이어지는 신호',['관문에서 쇄해의 방송이 들린다.\n“제방은 안전합니다. 출항은 허가되지 않았습니다.”',state.ending==='rewrite'?'루미: “우리는 유온 사람들에게 숲길을 언제 열지 물었어요. 저 항구에도 문이 열리길 기다리는 사람이 있을 거예요.”\n다음 장 · 쇄해':'루미: “유온에서는 공격을 멈췄어도 바깥문은 닫혀 있었죠. 저 항구에서도 같은 일이 일어나고 있는지 알아봐요.”\n다음 장 · 쇄해'], ()=>{if(!save()){toast('저장하지 못해 유온에 머뭅니다. 진행을 파일로 남길 수 있습니다.');return;}if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter:'swaehae'},'*');else location.href='swaehae.html';});}
 }
 function setStudy(v){study=v;keys.clear();$('study').classList.toggle('hidden',!v);}
 function togglePause(){if(!started||dialog||study)return;paused=!paused;keys.clear();$('pause').textContent=paused?'계속하기':'일시정지';if(paused)toast('일시정지 · 버튼 또는 Esc로 계속');}

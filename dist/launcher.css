@@ -29,3 +29,11 @@ header button, #journeyBackupOpen, .audioSettings, .audioSettings button { font-
 }
 #titleOpening .opening-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
 #titleOpening #openingStart { background:#d1d6b5; color:#183139; }
+.journeyStoryPanel { padding:clamp(16px,4vw,34px); }
+.journeyStoryPanel h2 { margin:0; font-size:clamp(24px,4vw,34px); }
+.journeyStoryPanel ol { padding-inline-start:1.6rem; margin:20px 0; }
+.journeyStoryPanel li { padding:8px 12px; margin-bottom:8px; border-inline-start:2px solid #627b87; }
+.journeyStoryPanel .storyOutcome { color:#dce7bb; }
+.journeyStoryPanel h3 { margin:0; font-size:1.12rem; }
+.journeyStoryPanel p { margin:6px 0 0; line-height:1.6; }
+.journeyStoryActions { display:flex; flex-wrap:wrap; gap:8px; }

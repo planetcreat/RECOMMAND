@@ -50,15 +50,28 @@ function chapterBoot(saved,records={}){
  for(const m of read('swaehae.html').matchAll(/id="([^"]+)"/g)){const classes=new Set();els.set(m[1],{textContent:'',style:{},classList:{add:s=>classes.add(s),remove:s=>classes.delete(s),toggle:(s,v)=>v?classes.add(s):classes.delete(s)},focus(){},classes});}
  const doc={getElementById:id=>els.get(id),querySelectorAll:()=>[],addEventListener:(k,f)=>events[k]=f};
  let hostFocused=false;const timers=[];
- const box={console,structuredClone,Math,JSON,Number,Array,Object,Map,Set,document:doc,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},performance:{now:()=>0},requestAnimationFrame(){},addEventListener:(k,f)=>events[k]=f,setTimeout:f=>timers.push(f),top:{document:{hasFocus:()=>hostFocused}}};box.window=box;vm.createContext(box);
+ const box={console,structuredClone,Math,JSON,Number,Array,Object,Map,Set,document:doc,location:{},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},performance:{now:()=>0},requestAnimationFrame(){},addEventListener:(k,f)=>events[k]=f,setTimeout:f=>timers.push(f),top:{document:{hasFocus:()=>hostFocused}}};box.window=box;box.parent=box;vm.createContext(box);
  const graphics='class Geometry{constructor(){this.data=[];}quad(){}tri(){}cone(){}ring(){}disc(){}}class Renderer{texture(k){return k;}upload(g){return g;}begin(){}mesh(){}drawDynamic(){}sprite(){}finish(){}}';
  const source=[read('backup-bridge.js'),read('math.js'),graphics,read('vfx.js'),read('art.js'),read('boss-models.js'),read('tide.js'),read('late-state.js'),read('belrok.js'),read('swaehae.js'),'this.qa={state:seaState,player:seaPlayer,boss:seaBoss,arena:()=>seaArena,attack:seaAttack,interact:seaInteract,advance:seaAdvance,tick:seaTick,draw:seaDraw,nearest:seaNearest,dialog:()=>seaDialog,pause:pauseSea};'].join('\n').replace(/^import .*;\r?\n/gm,'').replace(/\bexport /g,'');vm.runInContext(source,box);
  const close=()=>{let n=0;while(box.qa.dialog()&&n++<30)box.qa.advance();};
- return {a:box.qa,els,storage,close,key:key=>events.keydown({key,preventDefault(){}}),
+ return {a:box.qa,els,storage,close,location:box.location,key:key=>events.keydown({key,preventDefault(){}}),
   blur:(focused=false)=>{events.blur();hostFocused=focused;for(const run of timers.splice(0))run();},
   hide:()=>{doc.hidden=true;events.visibilitychange();},paused:()=>box.recommandSea.snapshot().paused,
   visit:(x,z)=>{box.qa.player.x=x;box.qa.player.z=z;box.qa.interact();}};
 }
+
+test('the departure explains the next chapter before moving on, after the harbor story ends',()=>{
+ const unfinished=chapterBoot({...initial(),arrival:true});
+ unfinished.els.get('seaNextPlanet').onclick();
+ assert.equal(unfinished.a.dialog(),null);
+ const game=chapterBoot({...ready(),arrival:true,foregate:true,boss:{defeated:true,rewritten:true}});
+ game.els.get('seaNextPlanet').onclick();
+ assert.match(game.els.get('chapterText').textContent,/무명/);
+ assert.equal(game.location.href,undefined);
+ game.close();
+ assert.equal(game.location.href,'mumyeong.html');
+ assert.equal(decodeTide(game.storage.get(TIDE_SAVE_KEY)).boss.rewritten,true);
+});
 
 test('Swaehae launcher focus and arrival dialogue do not pause play; manual pause and hidden tabs do',()=>{
  const game=chapterBoot();

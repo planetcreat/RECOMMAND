@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {PROLOGUE,ARRIVAL_BRIEFINGS,BRIEFING_KEY,readBriefingSeen,pendingBriefing} from '../dist/briefing.js';
 import {launcherHarness} from './launcher-harness.mjs';
 import {boot} from './harness.mjs';
+import {newLateState} from '../dist/late-state.js';
 import fs from 'node:fs';
 test('first journey explains context and first objective before loading gameplay',()=>{
  const h=launcherHarness();h.buttons[0].onclick();const e=h.elements;assert(e.briefing.open);assert.equal(e.gameFrame.srcdoc,undefined);assert.equal(e.briefCount.textContent,'1 / 4');
@@ -11,7 +12,23 @@ test('first journey explains context and first objective before loading gameplay
 test('chapter travel shows its own briefing, and replay leaves gameplay and saves in place',()=>{
  const h=launcherHarness();h.buttons[0].onclick();h.elements.briefSkip.onclick();const first=h.elements.gameFrame.srcdoc;
  h.events.message({source:h.elements.gameFrame.contentWindow,data:{type:'recommand-switch',chapter:'swaehae'}});assert(h.elements.briefing.open);assert.equal(h.elements.gameFrame.srcdoc,first);assert.match(h.elements.briefTitle.textContent,/쇄해/);h.elements.briefSkip.onclick();const sea=h.elements.gameFrame.srcdoc;
- const before=JSON.stringify([...h.storage]);h.elements.journeyHelp.onclick();h.elements.briefNext.onclick();h.elements.briefBack.onclick();h.elements.briefSkip.onclick();assert.equal(h.elements.gameFrame.srcdoc,sea);assert.equal(JSON.stringify([...h.storage]),before);
+ const before=JSON.stringify([...h.storage]);h.elements.journeyHelp.onclick();assert(h.elements.journeyStory.open);h.elements.replayBriefing.onclick();assert(!h.elements.journeyStory.open);h.elements.briefNext.onclick();h.elements.briefBack.onclick();h.elements.briefSkip.onclick();assert.equal(h.elements.gameFrame.srcdoc,sea);assert.equal(JSON.stringify([...h.storage]),before);
+});
+
+test('journey recap reveals only validated outcomes from the active save scope',()=>{
+ const h=launcherHarness({qaScope:'story-test'});
+ const key='recommand-hwanseong-v1';
+ const state={...newLateState('hwanseong'),arrived:true,relays:[true,true,true],boss:true,finalSignals:[true,true,true],ending:'guarded'};
+ const view=()=>{h.elements.journeyHelp.onclick();const chapters=h.elements.journeyChapters.children;h.elements.closeJourneyStory.onclick();return Array.from(chapters,c=>Array.from(c.children,n=>n.textContent));};
+ h.storage.set(key,JSON.stringify(state));
+ assert.deepEqual(view().map(chapter=>chapter.length),[2,2,2,2]);
+ h.storage.set('recommand-qa:story-test:'+key,'unreadable');
+ h.storage.set('recommand-qa:story-test:'+key+'.backup',JSON.stringify(state));
+ const before=JSON.stringify([...h.storage]);
+ const chapters=view();
+ assert.deepEqual(chapters.map(chapter=>chapter.length),[2,2,2,3]);
+ assert.match(chapters[3][2],/최종 결정의 책임/);
+ assert.equal(JSON.stringify([...h.storage]),before);
 });
 test('blocked storage and unavailable speech never prevent starting or skipping',()=>{
  const h=launcherHarness({failStorage:true});h.buttons[0].onclick();assert.equal(h.elements.briefVoice.disabled,true);h.elements.briefSkip.onclick();assert(h.elements.gameFrame.srcdoc);assert.equal(h.storage.get('recommand-save-v1'),'existing-user-save');
