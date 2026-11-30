@@ -1,5 +1,5 @@
 import {JOURNEY_RESTORE_KEY,createJourneyBackup,decodeJourneyBackup,applyJourneyRestore,recoverJourneyRestore,canUndoJourneyRestore,undoJourneyRestore} from './journey-backup.js';
-export function createJourneyBackupUI({document,window,store,frame,names,current,ready,reload,status}){
+export function createJourneyBackupUI({document,window,store,frame,names,current,ready,reload,status,onRestored=()=>{}}){
  const el=id=>document.getElementById(id),dialog=el('journeyBackup');let token=0,waiting=false,locked=false,plan=null,timer=null,blocked=false;
  const message=text=>{el('backupStatus').textContent=text;};
  function download(){
@@ -27,7 +27,7 @@ export function createJourneyBackupUI({document,window,store,frame,names,current
   try{if(file.size>4000000)throw Error('4MB 이하의 통합 백업 파일을 선택해 주세요.');const next=decodeJourneyBackup(await file.text());if(request!==token||!dialog.open)return;plan=next;el('backupPreview').textContent=next.rows.map(r=>names[r.planet]+' · '+r.status).join('\n');el('backupApply').disabled=false;message('파일을 확인했습니다. 복원하면 표시된 행성의 현재 기록을 바꿉니다. 파일에 없는 행성은 유지합니다. 바꾸기 전 원본은 직전 복원 되돌리기로 보관합니다.');}
   catch(e){if(request===token)message(e.message||'파일을 확인하지 못했습니다. 기존 기록은 바꾸지 않았습니다.');}
  };
- function applied(){const chapter=current();locked=false;dialog.close();plan=null;token++;if(chapter)reload(chapter);else status('진행 기록을 복원했습니다. 행성을 선택하고 기억 이어가기로 시작하세요.');message('진행 기록을 복원했습니다.');}
+ function applied(){const chapter=current();locked=false;dialog.close();plan=null;token++;if(chapter)reload(chapter);else{onRestored();status('진행 기록을 복원했습니다. 첫 화면에서 여정을 이어가세요.');}message('진행 기록을 복원했습니다.');}
  function restoreFailed(e){message(e.message);el('backupApply').disabled=true;plan=null;try{recoverJourneyRestore(store);}catch{blocked=true;controls(false);frame.hidden=true;status('통합 복원이 중단됐습니다. 게임을 새로 시작하지 말고 저장소 접근을 복구한 뒤 이 실행판을 다시 열어 주세요.');}}
  el('backupApply').onclick=()=>{if(!plan)return;try{applyJourneyRestore(store,plan);applied();}catch(e){restoreFailed(e);}};
  el('backupUndo').onclick=()=>{el('backupUndoConfirm').hidden=false;el('backupUndoApply').focus();};
