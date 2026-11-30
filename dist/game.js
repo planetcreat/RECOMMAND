@@ -250,17 +250,17 @@ function interact(){
  if(!state.boss){toast('수호자의 공격 신호를 보고 회피하세요.');return;}
  showDialog('수호자의 마지막 기록',['[보존 명령 제0001호. 발령자: 당신.]\n[외부 간섭을 차단한다. 거주민의 이탈을 허용하지 않는다.]','주인공: “날 알아봤던 거군요. 내가 이 장치에 문을 닫으라고 했으니까.”\n루미: “왜 그랬는지는 더 알아봐야 해요. 지금 이 숲에 남길 명령부터 정해요.”'],finalChoice);
  }
- if(o.kind==='portal'){player.hp=100;if(!state.complete)showDialog('별의 관문',['관문이 희미한 온기를 전한다. 생명력이 회복되었다.\n멀리 세 별의 신호가 들린다. 지금은 유온의 목소리에 귀를 기울이자.']);else showDialog('쇄해로 이어지는 신호',['관문에서 쇄해의 방송이 들린다.\n“제방은 안전합니다. 출항은 허가되지 않았습니다.”',state.ending==='rewrite'?'루미: “우리는 유온 사람들에게 숲길을 언제 열지 물었어요. 저 항구에도 문이 열리길 기다리는 사람이 있을 거예요.”\n다음 장 · 쇄해':'루미: “유온에서는 공격을 멈췄어도 바깥문은 닫혀 있었죠. 저 항구에서도 같은 일이 일어나고 있는지 알아봐요.”\n다음 장 · 쇄해'], ()=>{if(!save()){toast('저장하지 못해 유온에 머뭅니다. 진행을 파일로 남길 수 있습니다.');return;}if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter:'swaehae'},'*');else location.href='swaehae.html';});}
+ if(o.kind==='portal'){player.hp=100;if(!state.complete)showDialog('별의 관문',['관문이 희미한 온기를 전한다. 생명력이 회복되었다.\n멀리 세 별의 신호가 들린다. 지금은 유온의 목소리에 귀를 기울이자.']);else showDialog('쇄해로 이어지는 신호',['관문에서 쇄해의 방송이 들린다.\n“제방은 안전합니다. 출항은 허가되지 않았습니다.”',state.ending==='rewrite'?'루미: “우리는 유온 사람들에게 숲길을 언제 열지 물었어요. 저 항구에도 문이 열리길 기다리는 사람이 있을 거예요.”\n다음 장 · 쇄해':'루미: “유온에서는 공격을 멈췄어도 바깥문은 닫혀 있었죠. 저 항구에서도 같은 일이 일어나고 있는지 알아봐요.”\n다음 장 · 쇄해'], ()=>{if(!save()){toast('저장하지 못해 유온에 머뭅니다. 진행을 파일로 남길 수 있습니다.');return;}if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter:'swaehae',journey:true},'*');else location.href='swaehae.html';});}
 }
 function setStudy(v){study=v;keys.clear();$('study').classList.toggle('hidden',!v);}
 function togglePause(){if(!started||dialog||study)return;paused=!paused;keys.clear();$('pause').textContent=paused?'계속하기':'일시정지';if(paused)toast('일시정지 · 버튼 또는 Esc로 계속');}
 function start(load=false){
  if(started)return;
- if(!load){let exists=false;try{exists=!!localStorage.getItem(SAVE);}catch{}if(exists&&!confirm('새 여정을 시작하면 자동 저장을 바꿉니다. 계속할까요?'))return;}
+ if(!load){let exists=false;try{exists=localStorage.getItem(SAVE)!==null||localStorage.getItem(SAVE+'.backup')!==null;}catch{}if(exists&&!confirm('새 여정을 시작하면 자동 저장을 바꿉니다. 계속할까요?'))return;}
  if(load&&!restore()){toast('저장된 기억을 읽지 못했습니다. '+restoreFailure+' 원리 보기에서 진행 파일을 가져오거나 새 여정을 시작하세요.');return;}
  started=true;$('overlay').classList.add('hidden');save();sound(440,.2);updateHUD();$('world').focus();
 }
-$('start').onclick=()=>start();$('continue').onclick=()=>start(true);try{if(localStorage.getItem(SAVE))$('continue').classList.remove('hidden');}catch{}
+$('start').onclick=()=>start();$('continue').onclick=()=>start(true);try{if(localStorage.getItem(SAVE)!==null||localStorage.getItem(SAVE+'.backup')!==null)$('continue').classList.remove('hidden');}catch{}
 $('learn').onclick=()=>setStudy(!study);$('closeStudy').onclick=()=>setStudy(false);$('pause').onclick=togglePause;$('dialogNext').onclick=advance;
 $('brand').onclick=e=>{e.preventDefault();setStudy(!study);};
 $('curve').oninput=e=>{curve=Number(e.target.value);$('curveValue').textContent=curve.toFixed(3);};

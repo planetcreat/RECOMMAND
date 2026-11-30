@@ -60,7 +60,7 @@ function lateAdvance(){if(!lateDialogue||lateDialogue.choices&&lateDialogue.inde
 function lateStart(load){
  if(lateStarted)return;
  if(load&&!lateLoad.state){lateToast(lateLoad.error?'기록 확인: '+lateLoad.error:'이 주소에는 저장된 '+lateConfig.name+' 기록이 없습니다.');return;}
- if(!load){let exists=false;try{exists=!!localStorage.getItem(LATE_KEYS[latePlanet]);}catch{}
+ if(!load){let exists=false;try{const key=LATE_KEYS[latePlanet];exists=localStorage.getItem(key)!==null||localStorage.getItem(key+'.backup')!==null;}catch{}
   if(exists&&!confirm('이 행성에서 새 여정을 시작하면 기존 진행을 바꿉니다. 원본은 진행 보관에서 먼저 내보낼 수 있습니다. 계속할까요?'))return;
   lateState=newLateState(latePlanet);Object.assign(latePlayer,{x:0,z:10,hp:100});
  }
@@ -70,7 +70,12 @@ function lateStart(load){
  lateSave();lateUpdateHUD();
  if(isSnow&&lateState.boss&&!lateState.nameAccepted)lateNameAcceptance(()=>{});
 }
-function lateTravel(chapter){if(isSnow&&lateState.boss&&!lateState.nameAccepted){lateNameAcceptance(()=>lateTravel(chapter));return;}if(lateStarted&&!lateSave()){lateToast('저장하지 못해 이 행성에 머뭅니다. 진행 보관에서 파일로 남길 수 있습니다.');return;}if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter},'*');else location.href=(chapter==='yuon'?'index':chapter)+'.html';}
+function lateTravel(chapter,journey=false){
+ if(isSnow&&lateState.boss&&!lateState.nameAccepted){lateNameAcceptance(()=>lateTravel(chapter,journey));return;}
+ if(lateStarted&&!lateSave()){lateToast('저장하지 못해 이 행성에 머뭅니다. 진행 보관에서 파일로 남길 수 있습니다.');return;}
+ if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter,journey},'*');
+ else location.href=(chapter==='yuon'?'index':chapter)+'.html';
+}
 function lateNearest(){return lateConfig.objects.filter(o=>o.kind!=='secret'&&distance(o,latePlayer)<3.5&&(o.kind!=='portal'||lateState.ending)).sort((a,b)=>distance(a,latePlayer)-distance(b,latePlayer))[0];}
 function lateSecret(){return lateConfig.objects.find(o=>o.kind==='secret'&&distance(o,latePlayer)<1.7);}
 function lateInteract(){
@@ -778,7 +783,7 @@ lateEl('lateContinue').onclick=()=>lateStart(true);lateEl('lateNew').onclick=()=
 lateEl('lateInteract').onclick=lateInteract;lateEl('lateSlash').onclick=()=>lateAttack('slash');lateEl('lateWave').onclick=()=>lateAttack('wave');lateEl('lateDash').onclick=lateDash;
 lateEl('latePause').onclick=latePauseToggle;lateEl('lateRecords').onclick=lateOpenJournal;lateEl('closeLateJournal').onclick=()=>lateCloseOverlay('lateJournal');lateEl('lateFiles').onclick=lateOpenFiles;lateEl('closeLateFiles').onclick=()=>{lateImportPending=null;lateCloseOverlay('lateFilePanel');};
 lateEl('latePractice').onclick=()=>{if(!lateState.boss||lateDialogue||lateOverlay)return;lateEnterArena(null,true);};
-lateEl('endingExplore').onclick=()=>lateCloseOverlay('endingSplash');lateEl('endingTravel').onclick=()=>{lateCloseOverlay('endingSplash');if(isSnow)lateTravel('hwanseong');else lateTravelMenu();};
+lateEl('endingExplore').onclick=()=>lateCloseOverlay('endingSplash');lateEl('endingTravel').onclick=()=>{lateCloseOverlay('endingSplash');if(isSnow)lateTravel('hwanseong',true);else lateTravelMenu();};
 function lateShowCredits(open){
  lateEl('endingSplash').hidden=open;
  lateEl('lateCredits').hidden=!open;

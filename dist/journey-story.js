@@ -15,22 +15,35 @@ const STORY_CHAPTERS=[
   outcomes:{guarded:'공격을 멈추고 주민이 답할 회선을 열어 두었다. 최종 결정의 책임은 아직 여행자에게 남았다.',shared:'주민의 판단을 대신하던 명령을 거두었다. 네 행성은 각자 응답하고, 다시 서로에게 물을 수 있게 됐다.'}}
 ];
 
-function storyRecord(read,chapter){
+export function readJourneyChapter(read,chapter){
+ let present=false,unavailable=false;
  for(const suffix of ['','.backup']){
+  let raw;
+  try{raw=read(JOURNEY_KEYS[chapter]+suffix);}catch{unavailable=true;continue;}
+  if(raw===null||raw===undefined)continue;
+  present=true;
   try{
-   const raw=read(JOURNEY_KEYS[chapter]+suffix);
-   if(raw)return validateJourneyRecord(chapter,raw);
+   const record=validateJourneyRecord(chapter,raw);
+   const ending=chapter==='yuon'?record.state.ending:chapter==='swaehae'?(record.boss.rewritten?'released':null):record.ending;
+   return {mode:'resume',ending};
   }catch{}
  }
- return null;
+ return {mode:present?'review':unavailable?'unavailable':'start',ending:null};
+}
+
+export function journeyRoute(read){
+ const chapters=Object.keys(JOURNEY_KEYS);
+ const progress=chapters.map(id=>readJourneyChapter(read,id));
+ const reached=progress.findLastIndex(step=>step.mode==='resume'||step.mode==='review');
+ const here=progress[reached];
+ const next=!!here?.ending&&reached<chapters.length-1;
+ const index=next?reached+1:Math.max(0,reached);
+ return {chapter:chapters[index],mode:progress[index].mode,next,finished:!next&&!!here?.ending,completed:progress.filter(step=>step.ending).length};
 }
 
 export function journeyStory(read){
  return STORY_CHAPTERS.map(({id,title,premise,outcomes})=>{
-  const record=storyRecord(read,id);
-  let ending=record?.ending;
-  if(id==='yuon')ending=record?.state.complete?record.state.ending:null;
-  if(id==='swaehae')ending=record?.boss.rewritten?'released':null;
+  const {ending}=readJourneyChapter(read,id);
   const outcome=Object.hasOwn(outcomes,ending)?outcomes[ending]:null;
   return {title,premise,outcome};
  });

@@ -37,3 +37,14 @@ header button, #journeyBackupOpen, .audioSettings, .audioSettings button { font-
 .journeyStoryPanel h3 { margin:0; font-size:1.12rem; }
 .journeyStoryPanel p { margin:6px 0 0; line-height:1.6; }
 .journeyStoryActions { display:flex; flex-wrap:wrap; gap:8px; }
+.journeyRoute { margin:clamp(24px,5vw,44px) 0 22px; }
+#playJourney { margin:0; padding:14px 22px; background:#d1d6b5; color:#183139; font-size:1.125rem; }
+#playJourney:hover { background:#e0e4c8; }
+#journeyProgress { margin:10px 0 0; font-size:1rem; }
+.journeyOptions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; }
+.journeyOptions button { margin:0; }
+#chapterPicker summary { cursor:pointer; padding:9px 12px; }
+#chapterPicker summary:focus-visible { outline:2px solid #efd393; outline-offset:2px; }
+#chapterPicker .chapters { margin:6px 0 0; }
+#chapterPicker .chapters button { padding:9px 14px; background:#264454; color:inherit; font-weight:inherit; }
+#chapterPicker .chapters button:hover { background:#375969; }
