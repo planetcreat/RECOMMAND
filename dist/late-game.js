@@ -8,7 +8,7 @@ import {CombatVFX,combatSpritePose} from './vfx.js';
 import {clamp,distance,normalize,resolveMove,MotionPresenter,CharacterMotor,FixedStepClock,motionTelemetry} from './math.js';
 import {LATE_PLANETS,RELAY_TEXT} from './late-story.js';
 import {LATE_KEYS,newLateState,decodeLate,noteEvidence,reconstruct,canEnterLateBoss,canWitness,journeySummary,canShare,loadLate,writeLate} from './late-state.js';
-import {LATE_BOSS_CENTER,LATE_DEVICE,createLateBoss,tickLateBoss,hitLateBoss,dashLateBoss,divertLateBoss,latePhaseText} from './late-combat.js';
+import {LATE_BOSS_CENTER,LATE_DEVICE,ORBIT_FINAL_ANCHORS,createLateBoss,tickLateBoss,hitLateBoss,dashLateBoss,divertLateBoss,latePhaseText} from './late-combat.js';
 import {makeLateBossModel} from './late-models.js';
 
 const lateEl=id=>document.getElementById(id),latePlanet=document.documentElement.dataset.planet,lateConfig=LATE_PLANETS[latePlanet],isSnow=latePlanet==='mumyeong';
@@ -27,6 +27,7 @@ let lateState=lateLoad.state||newLateState(latePlanet),lateStarted=false,latePau
 let latePracticeMode=false,lateTrialReturn=null,lateImportPending=null;
 const orbitRelays=['garden','sea','snow'];
 const orbitSignalColors=[[.62,.88,.66],[.46,.82,.95],[.83,.79,.98]];
+const orbitReducedMotion=isSnow?null:window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let lateScoreScene=1,lateOrbitWake=-Infinity,orbitConvergence=-Infinity,orbitAudio;
 const latePriorName=readTravelerName(k=>localStorage.getItem(k));
 const latePlayer={x:lateState.player.x,z:lateState.player.z,hp:lateState.player.hp,face:{x:0,z:-1},walk:0,dash:0,dashing:0,inv:0,slash:0,wave:0};
@@ -160,6 +161,16 @@ function lateOrbitAssembly(){
 function lateOrbitInteract(o){
  const index=orbitRelays.indexOf(o.id);
  if(index>=0){if(lateOrbitFinale()&&!lateState.finalSignals[index])lateOrbitCall(index);else lateRelay(index);return;}
+ if(o.id==='lookout'){
+  lateTalk(o.name,[lateState.boss
+   ?'관측석의 등 세 개가 저마다 다른 박자로 켜져 있다. 루미는 당신 옆의 자리를 비워 둔다. “뒤늦게라도 여기까지 오는 사람이 있을 거예요.”'
+   :'관측석에 놓인 두 잔 중 하나만 손잡이가 닳아 있다. 잔 밑에는 짧은 메모가 남았다. “오늘은 늦어도 기다릴게.”'],null,null,'관측석');return;
+ }
+ if(o.id==='lamp'){
+  lateTalk(o.name,[lateState.boss
+   ?'등 아래 쪽지 꽂이에 새 종이가 끼워져 있다. “아직 돌아오지 않은 곳이 있음. 내일도 불을 켜 둘 것.”'
+   :'등 아래 쪽지 꽂이에 이런 글씨가 있다. “마지막 답신이 올 때까지 끄지 말 것.” 오래 켜 두었던 심지 자국이 유리 안쪽에 남아 있다.'],null,null,'갑판 기록');return;
+ }
  if(o.id==='lumi'){lateTalk('루미 · 돌아오는 목소리',['“여기서는 우리가 했던 일이 그대로 돌아와요. 위험한 것도, 누군가에게 물어봤던 것도요.”','“아직 연결되지 않은 목소리라면, 제가 대신 대답하지 않을게요. 항로는 열어 둘 수 있잖아요.”']);return;}
  if(o.id==='assembly'){
   if(lateOrbitFinale()){lateOrbitAssembly();return;}
@@ -260,6 +271,10 @@ function lateTick(dt){
   if(lateArena.phase==='lost'){const trial=lateArena.trial;lateLeaveArena();lateTalk('돌아오는 길',lateConfig.defeat,()=>lateSave());if(trial)lateToast('시험을 다시 시작할 수 있습니다.');return;}
   if(lateArena.phase==='trialWon'){const index=lateTrialReturn.index;lateState.relays[index]=true;lateLeaveArena();lateSave();lateRelayChoice(index);return;}
   if(lateArena.phase==='won'){
+   if(!isSnow&&!latePracticeMode&&!orbitReducedMotion?.matches&&lateArena.time<1.45){
+    lateArena.time+=dt;
+    return;
+   }
    const practice=latePracticeMode;lateLeaveArena();if(practice){lateToast('보스 연습 완료 · 기존 결말과 기록은 유지됩니다.');return;}
    lateState.boss=true;lateSave();
    if(isSnow)lateTalk(lateConfig.boss,lateConfig.victory,lateSnowEnding);
@@ -521,6 +536,52 @@ const lateFieldNote=lateConfig.objects.find(o=>o.kind==='field');
   }
  }
 }
+const orbitLampSites=isSnow?[]:[
+ [-12.6,8.65,0],[-12.6,8,1],[-12.6,7.35,2],
+ [14,-28,1],[4.35,-39.5,0],[0,-41,1],[-4.35,-39.5,2]
+];
+function orbitBench(g,x,z){
+ const wood=[.47,.38,.32],frame=[.25,.25,.37],top=[.68,.54,.39];
+ g.quad([x-.44,.62,z-1],[x+.44,.62,z-1],[x+.44,.62,z+1],[x-.44,.62,z+1],top);
+ g.quad([x+.38,.16,z-1],[x+.38,.16,z+1],[x+.38,.61,z+1],[x+.38,.61,z-1],wood);
+ g.quad([x-.44,.57,z-1],[x-.44,.57,z+1],[x-.44,1.24,z+1],[x-.44,1.24,z-1],wood);
+ for(const end of [-.82,.82])g.cone(x,0,z+end,.16,.59,frame,4,.16);
+ lateObstacles.push({x,z,r:.66});
+}
+if(!isSnow){
+ const [lookout,lamp]=['lookout','lamp'].map(id=>lateConfig.objects.find(o=>o.id===id));
+ const metal=[.38,.37,.5],brass=[.66,.54,.41],deck=[.35,.35,.50];
+ const {x,z}=lookout;
+ // Recessed viewing bay abuts the branch path. The openings face open space.
+ for(let j=0;j<5;j++)for(let k=0;k<4;k++){
+  const px=x-7+j,pz=z-3.1+k*1.55,tone=(j+k)%2?.025:0;
+  lateArchitecture.quad([px,.081,pz],[px+.97,.081,pz],[px+.97,.081,pz+1.52],[px,.081,pz+1.52],deck.map(v=>v+tone));
+ }
+ for(const side of [-1,1]){
+  const pz=z+side*3.1;
+  lateArchitecture.quad([x-7,.093,pz-.08],[x-2,.093,pz-.08],[x-2,.093,pz+.08],[x-7,.093,pz+.08],brass);
+ }
+ for(const end of [-3.1,0,3.1])lateArchitecture.cone(x-6.75,0,z+end,.22,4.65,metal,6,.15);
+ for(const y of [1.05,4.43]){
+  lateArchitecture.quad([x-6.88,y,z-3.1],[x-6.88,y,z+3.1],[x-6.88,y+.16,z+3.1],[x-6.88,y+.16,z-3.1],brass);
+ }
+ orbitBench(lateArchitecture,x-3.2,z-1.65);
+ orbitBench(lateArchitecture,x-3.2,z+1.65);
+ lateArchitecture.cone(x-1.6,.086,z,.48,.9,metal,6,.40);
+ lateArchitecture.disc(x-1.6,.989,z,.49,brass,8);
+ lateObstacles.push({x:x-1.6,z,r:.48});
+ for(const dz of [-.19,.19])lateArchitecture.cone(x-1.59,.99,z+dz,.09,.16,[.74,.70,.60],6,.11);
+ lateArchitecture.ring(lamp.x,.09,lamp.z,1.25,brass,32,.08);
+ for(const [lx,lz] of orbitLampSites){
+  lateArchitecture.cone(lx,0,lz,.21,.18,brass,6,.18);
+  lateArchitecture.cone(lx,.18,lz,.12,1.20,metal,6,.12);
+  lateArchitecture.cone(lx,1.67,lz,.21,.13,brass,6,.17);
+ }
+ // Below the deck, a distant crescent lets the viewing bay look out into space.
+ lateBackdrop.disc(-41,-2.82,10,12,[.23,.33,.52],48);
+ lateBackdrop.disc(-38,-2.79,8,11,[.13,.19,.33],48);
+ lateBackdrop.ring(-41,-2.77,10,14.5,[.44,.43,.57],56,.2,-.45,3.4);
+}
 const lateBackdropMesh=isSnow?null:lateRenderer.upload(lateBackdrop),lateTerrainMesh=lateRenderer.upload(lateTerrain),lateArchitectureMesh=lateRenderer.upload(lateArchitecture);
 const lateFallback=lateRenderer.texture('late-fallback-actor',c=>{
  c.fillStyle='#20304066';c.beginPath();c.ellipse(64,119,27,6,0,0,Math.PI*2);c.fill();c.fillStyle=isSnow?'#536c89':'#76608e';c.beginPath();c.moveTo(43,45);c.lineTo(85,45);c.lineTo(96,111);c.lineTo(32,111);c.fill();c.fillStyle='#e0cfb5';c.beginPath();c.ellipse(64,29,18,23,0,0,Math.PI*2);c.fill();c.fillStyle='#25354a';c.fillRect(43,5,42,16);
@@ -538,6 +599,22 @@ function lateGroundDetails(){
    g.tri([x,1.65,z],[x,1.35,z],[x+.85,1.45+flutter*.3,z+flutter],[.82,.4,.21]);
   }
  }else{
+  for(const [i,[x,z,index]] of orbitLampSites.entries()){
+   const lit=lateState.boss?orbitReducedMotion?.matches?1:clamp((lateClock-lateOrbitWake-i*.26)/1.05,0,1):i===1?.37:.10;
+   const color=orbitSignalColors[index].map(c=>c*(.24+.76*lit));
+   g.cone(x,1.24,z,.17,.44,color,6,.17);
+   if(lit>.55){
+    g.ring(x,.098,z,.5,color.map(c=>c*.67),18,.075);
+    g.ring(x,.098,z,.70,color.map(c=>c*.44),18,.10);
+   }
+  }
+  if(lateState.boss){
+   const light=orbitReducedMotion?.matches?1:clamp((lateClock-lateOrbitWake-1.55)/1.25,0,1);
+   for(const side of [-1,1])for(let i=0;i<8;i++){
+    const x=side*2.42,z=-38+i*2.05,glow=light*clamp(1.18-i*.08,0,1);
+    g.quad([x-.055,.088,z],[x+.055,.088,z],[x+.055,.088,z+.88],[x-.055,.088,z+.88],[.72*glow,.60*glow,.40*glow]);
+   }
+  }
   for(const o of lateConfig.objects){
    if(o.kind!=='relay')continue;
    const t=(lateClock*.24+Math.abs(o.x)*.1)%1;
@@ -593,6 +670,16 @@ function lateArenaDraw(){
  const b=lateArena,g=new Geometry(),colors=isSnow?[.61,.79,.9]:[.72,.57,.9];
  g.ring(0,.1,-64,12,colors,64,.18);g.ring(0,.13,-64,9.2,[.48,.58,.7],64,.05);
  for(let i=0;i<12;i++){const a=i*Math.PI/6;g.cone(Math.cos(a)*12,.1,-64+Math.sin(a)*12,.34,2.1,i%3?colors:[.87,.74,.47],7,.14);}
+ if(!isSnow&&!b.trial){
+  const quiet=b.phase==='won';
+  for(const [i,anchor] of ORBIT_FINAL_ANCHORS.entries()){
+   const lit=b.pattern==='answer'&&b.phase!=='announce'&&b.step===i;
+   const tone=orbitSignalColors[i],color=tone.map(v=>v*(quiet||lit?.9:.57));
+   g.ring(anchor.x,.095,anchor.z,lit?1.05:.85,color,28,.085);
+   g.disc(anchor.x,.099,anchor.z,.2,color,8);
+   g.ring(0,.095,-64,11.15,color,16,.17,(i+.1)*Math.PI*2/3,(i+.89)*Math.PI*2/3);
+  }
+ }
  const d=LATE_DEVICE;g.cone(d.x,.1,d.z,.65,.8,[.57,.55,.54],7,.42);g.ring(d.x,.14,d.z,1.3,b.diverted?[.4,.94,.78]:[.87,.74,.46],32,.09,.35,Math.PI*2-.35);
  if(['warn','strike','returnWarn','returnStrike'].includes(b.phase))for(const h of b.hazards){
   const attacking=b.phase==='strike'||b.phase==='returnStrike';
@@ -603,13 +690,13 @@ function lateArenaDraw(){
   else for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.cone(h.x+Math.cos(a)*h.r,.15,h.z+Math.sin(a)*h.r,.1,1.1,[.64,.85,.97],5);}
  }
  lateRenderer.drawDynamic(g);
- lateRenderer.drawDynamic(makeLateBossModel(isSnow?'mumyeong':'hwanseong',0,0,-64,lateClock,b,lateSoft));
+ lateRenderer.drawDynamic(makeLateBossModel(isSnow?'mumyeong':'hwanseong',0,0,-64,orbitReducedMotion?.matches?0:lateClock,b,lateSoft));
  if((b.pattern==='snow'||b.pattern==='echo')&&b.phase==='warn')for(const h of b.hazards.filter(h=>!h.real))lateRenderer.sprite(lateArt.actor('elder',lateFallback),h.x,.5,h.z,2.4,3.3,.25);
 }
 function drawOrbitConvergence(){
  const elapsed=lateClock-orbitConvergence;
  if(elapsed>=4.2)return;
- const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const still=orbitReducedMotion?.matches;
  const g=new Geometry();g.alpha=still?.72:Math.min(1,elapsed*4,(4.2-elapsed)*.85);
  for(const [index,id]of orbitRelays.entries()){
   // Start each ribbon at its physical relay and end above the same table.
@@ -653,7 +740,7 @@ function lateUpdateHUD(){
  const finale=lateOrbitFinale()&&lateStarted&&!arena;
  const received=finale?lateState.finalSignals.filter(Boolean).length:0;
  const endingDialogue=finale&&(lateDialogue?.lines===lateConfig.endings.shared||lateDialogue?.lines===lateConfig.endings.guarded);
- const score=finale?(endingDialogue||received===0?.42:received===3?.85:.62):1;
+ const score=finale?(endingDialogue||received===0?.42:received===3?.85:.62):!isSnow&&lateArena?.phase==='won'?.42:1;
  if(score!==lateScoreScene){
   lateScoreScene=score;
   if(window.parent!==window)window.parent.postMessage({type:'recommand-orbit-score',chapter:latePlanet,level:score},'*');

@@ -134,6 +134,24 @@ test('fake signals do not damage, real signals do, and death stops later ticks',
 });
 test('invalid tick durations cannot advance or hang the battle',()=>{const b=createLateBoss('hwanseong'),before=JSON.stringify(b);for(const dt of [NaN,Infinity,-1,0])tickLateBoss(b,{x:0,z:-57},dt);assert.equal(JSON.stringify(b),before);});
 
+test('Hwanseong announces three distinct final strikes before opening the core',()=>{
+ const b=createLateBoss('hwanseong'),p={x:3,z:-64,face:{x:-1,z:0}};
+ b.phase='open';b.hp=90;
+ assert(hitLateBoss(b,p,'slash'));
+ assert.equal(b.phase,'announce');assert.equal(b.pattern,'answer');
+ assert(!hitLateBoss(b,p,'wave'));
+ p.x=0;p.z=-57;tickLateBoss(b,p,1);
+ const positions=[];
+ for(let i=0;i<3;i++){
+  assert.equal(b.phase,'warn');
+  positions.push([b.hazards[0].x,b.hazards[0].z]);
+  tickLateBoss(b,p,2);
+ }
+ assert.equal(new Set(positions.map(p=>p.join(','))).size,3);
+ assert.equal(b.hero,100);
+ assert.equal(b.phase,'open');
+});
+
 test('joint ending evaluates all eight combinations of real prior responses without inventing any',async()=>{
  const {journeySummary}=await import('../dist/late-state.js');const {TIDE_INITIAL}=await import('../dist/tide.js');
  for(let mask=0;mask<8;mask++){
