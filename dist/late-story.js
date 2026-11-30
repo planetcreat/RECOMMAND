@@ -1,7 +1,7 @@
 // Chapters III and IV: observations and voluntary responses, never collectible counts.
 export const LATE_PLANETS={
  mumyeong:{id:'mumyeong',number:3,name:'무명',roman:'Mumyeong',subtitle:'지워진 이름의 설원',boss:'백면의 기록관 · 네벨',next:'hwanseong',previous:'swaehae',color:'#b9d9e8',tag:'A NAME IS NOT AN ORDER.',
- arrival:['눈길은 마을 어귀까지 이어진다. 집 앞에서 누군가 문패의 눈을 털고 있다.','루미: “저쪽 종탑에 사람이 있어요. 먼저 인사하고 가요.”'],
+ arrival:['눈길은 마을 어귀까지 이어진다. 누군가 문패의 눈을 턴다. 눈이 걷혀도 이름이 있어야 할 자리는 비어 있다.','루미: “돌아오는 사람을 맞았던 종이 저기 있어요. 언제부터 울리지 않았는지, 종탑에 있는 분에게 물어봐요.”'],
  objects:[
  {id:'keeper',x:4,z:5,kind:'npc',actor:'elder',name:'시온 · 종을 지키는 사람'},
  {id:'carver',x:-8,z:6,kind:'npc',actor:'worker',name:'단우 · 문패 수리공',topics:[
@@ -27,7 +27,7 @@ export const LATE_PLANETS={
  victory:['네벨의 가면이 갈라진다. 안쪽에는 얼굴 대신 서로 겹친 문장들이 있다.','[이름이 없으면 요청을 판별할 수 없다. 판별할 수 없는 목소리는 보존 대상에서 제외한다.]','루미: “이름을 되찾는 것만으로는 똑같아지겠네요. 이름 없이 한 말도, 들을 수 있어야 해요.”'],
  endings:{restore:['주인공은 명령석에서 자신의 이름을 분리하고 주민들의 기록만 복원했다.','하제가 종탑 기록 옆에 빈 의자를 끌어온다. 시온은 한참 앉아 있다가 적는다. “나는 빛을 먼저 보았다. 종을 늦게 울린 것은 아니었다.” 하제도 자기 자리에 앉아 그날 발밑의 떨림을 적는다.\n무명 완료 · 「지워지지 않는 흔적」'],witness:['루미: “이름이 없던 동안에도, 저는 당신한테 말을 걸었어요.”','주인공: “나를 알아보지 못해도 괜찮아. 오늘의 대답부터 기억해 줄래?”','작은 종이 울린다. 누군가의 허가를 기다리는 경보가 아니라, 돌아온 사람을 알리는 소리다.\n무명 완료 · 「이름 없이 부르는 사이」']}}
  ,hwanseong:{id:'hwanseong',number:4,name:'환성',roman:'Hwanseong',subtitle:'돌아온 목소리의 궤도',boss:'최초 명령 · 아르케',previous:'mumyeong',color:'#ddc7ff',tag:'ASK AGAIN TOMORROW.',
- arrival:['땅 위에 서 있는데 발 아래로 별이 흐른다. 멀리서 통신환 하나가 천천히 돌아간다.','루미: “갑판을 따라가면 소리가 난 곳에 닿을 거예요.”'],
+ arrival:['갑판 아래로 별이 흐른다. 돌아가는 통신환마다 다른 목소리가 들리다가 같은 자리에서 끊긴다.','루미: “저 환들은 유온, 쇄해, 무명을 향하고 있어요. 갑판에 있는 응답대에서 누가 말을 보내는지부터 확인해요.”'],
  objects:[{id:'lumi',x:4,z:7,kind:'npc',actor:'lumi',name:'루미'},
  {id:'technician',x:9,z:-8,kind:'npc',actor:'worker',name:'서린 · 통신환 정비사',topics:[
   ['통신환이 따로 도는 이유를 묻는다','“행성마다 회신이 돌아오는 시간이 달라요. 세 환을 맞춰 돌리면 가장 느린 곳은 말을 시작할 기회조차 놓칩니다.”'],
@@ -63,8 +63,8 @@ export const ORBIT_FINAL_ARRIVAL=[
 ];
 export const ORBIT_FINAL_ASSEMBLY=[
  '세 회선이 원탁으로 돌아온다. 숲과 부두에서 온 기록, 이름 칸이 비어 있는 신호가 각자의 자리에서 잠시 겹친다.',
- '관리핵: “각 회선을 열어 둘 경우, 이후의 안전은 보장할 수 없습니다.”\n기록 속의 나: “나는 그 말을 듣고 문을 닫았다.”',
- '주인공: “알아. 이번에는 여기서 대답을 기다릴 수 있어.”\n루미가 원탁에서 한 걸음 물러선다. 선택할 자리가 비워진다.'
+ '관리핵: “유온의 경계를 정하십시오. 쇄해의 출항을 허가하십시오. 무명의 발신자를 확인하십시오.”\n주인공은 입력란을 본다. 원탁은 세 질문의 답을 한 사람에게만 요구하고 있다.',
+ '관리핵: “각 회선을 열어 둘 경우, 이후의 안전은 보장할 수 없습니다.”\n기록 속의 나: “나는 그 말을 듣고 문을 닫았다.”\n주인공: “알아. 이번에는 여기서 대답을 기다릴 수 있어.”'
 ];
 
 // Mandatory story scenes. Never included in first-visit briefings.

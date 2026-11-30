@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {setImmediate as settle} from 'node:timers/promises';
-import {PlanetMusic,PLANET_TRACKS,readMusicSettings} from '../dist/music.js';
+import {PlanetMusic,PLANET_TRACKS,THEME_LOOP_PADDING,readMusicSettings} from '../dist/music.js';
 import {launcherHarness} from './launcher-harness.mjs';
 
 function harness(){
@@ -17,11 +17,11 @@ function harness(){
    const chapter=new TextDecoder().decode(bytes);
    decoded.push(chapter);
    if(holds.has(chapter))await holds.get(chapter);
-   return {chapter};
+   return {chapter,duration:chapter==='theme'?64.24:32};
   },
   createGain(){return{gain:param(),connect(){},disconnect(){}};},
   createBufferSource(){
-   const source={connect(){},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};
+   const source={connect(){},disconnect(){},start(when,offset){this.started=true;this.offset=offset;},stop(){this.stopped=true;}};
    sources.push(source);
    return source;
   }
@@ -70,6 +70,20 @@ test('the opening leads to Yuon and trusted credits messages select and restore 
  assert.match(elements.musicStatus.textContent,/첫 신호/);
  message(false,elements.gameFrame.contentWindow);
  assert.match(elements.musicStatus.textContent,/대답이 닿는 궤도/);
+});
+
+test('only the main theme skips its encoder padding on playback and on repeat',async()=>{
+ const {music}=harness();
+ music.select('theme');
+ assert.equal(await music.enable(true),true);
+ const theme=music.track.source;
+ assert.equal(theme.offset,THEME_LOOP_PADDING);
+ assert.equal(theme.loopStart,THEME_LOOP_PADDING);
+ assert(Math.abs(theme.loopEnd-theme.loopStart-64)<1e-8);
+ music.select('yuon');
+ await settle();
+ assert.equal(music.track.source.offset,0);
+ assert.equal(music.track.source.loopStart,undefined);
 });
 
 test('music waits for enable, loops decoded recordings, crossfades and caches revisited chapters',async()=>{

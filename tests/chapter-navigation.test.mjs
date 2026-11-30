@@ -76,7 +76,7 @@ test('shipped story transitions save and route inside the launcher or keep the s
  ]){
   for(const embedded of [true,false]){
    const page=embedded?chapters[chapter]:fs.readFileSync(new URL('../release/'+file,import.meta.url),'utf8');
-   const transition=page.match(new RegExp('(?:=>\\{)(if\\(!'+saveName+'\\(\\)\\)[^\\r\\n]*?'+destination.replace('.','\\.')+"'\\);)"));
+   const transition=page.match(new RegExp('=>\\{\\s*(if\\(!'+saveName+'\\(\\)\\)[\\s\\S]*?'+destination.replace('.','\\.')+"'\\);)"));
    assert(transition,chapter+' story callback missing from built artifact');
    const events=[],location={set href(value){events.push(value);}};
    const parent={postMessage(message){events.push(message.type+':'+message.chapter);}};

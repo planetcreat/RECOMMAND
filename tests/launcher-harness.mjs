@@ -7,6 +7,9 @@ export function launcherHarness({seenAll=false,failStorage=false,AudioClass,qaSc
  element('uiFont').textContent=html.match(/<style id="uiFont">([\s\S]*?)<\/style>/)?.[1]||'';
  const buttons=['yuon','swaehae','mumyeong','hwanseong'].map(chapter=>({dataset:{chapter}}));
  const box={structuredClone,URLSearchParams,document:{getElementById:element,querySelectorAll:()=>buttons,addEventListener:(k,f)=>events['document:'+k]=f},window:{location:{search},addEventListener:(k,f)=>events[k]=f},localStorage:{get length(){return storage.size;},key:i=>[...storage.keys()][i]??null,getItem(k){if(failStorage)throw Error('blocked');return storage.get(k)||null;},setItem(k,v){if(failStorage)throw Error('blocked');storage.set(k,v);},removeItem:k=>storage.delete(k)},setTimeout:()=>1,clearTimeout(){}};
+ const makeNode=tag=>({tag,children:[],append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;}});
+ box.document.createElement=makeNode;
+ element('journeyChapters').replaceChildren=makeNode('ol').replaceChildren;
  if(AudioClass)box.window.Audio=AudioClass;
  vm.createContext(box);vm.runInContext(code,box);return{html,code,elements,events,buttons,storage,messages};
 }

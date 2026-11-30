@@ -190,7 +190,7 @@ body:has(#lateStart:not([hidden])) .late-header {
 <section id="lateQuest" class="late-card late-quest" hidden><span class="eyebrow" id="questName"></span><p id="questHint"></p></section>
 <section id="lateBossHud" class="late-card late-boss" hidden aria-label="무명 보스 전투"><span id="lateBossName"></span><div class="late-meter"><i id="lateBossHealth"></i></div><div class="late-meter hero"><i id="lateHeroHealth"></i></div><small id="lateBossNumbers"></small><h2 id="lateBossPhase"></h2><p id="lateBossMessage"></p><small id="lateBossSkills"></small></section>
 <div id="latePrompt" class="late-prompt"></div><div id="lateToast" role="status" class="late-toast" hidden></div><div class="late-controls">WASD / 방향키 이동 · E 대화·조사 · J 검격 · L 파동 · K / Space 회피<br>M 지도 · Esc 일시정지 · 진행은 행성별로 자동 저장됩니다.</div>
-<div id="lateStart" class="late-modal"><div class="late-dialog"><span class="eyebrow">CHAPTER 03 · A NAME IS NOT AN ORDER.</span><h2>무명</h2><h3>지워진 이름의 설원</h3><p id="startDescription">눈길은 마을 어귀까지 이어진다. 집 앞에서 누군가 문패의 눈을 털고 있다.</p><div class="start-buttons"><button id="lateContinue">기억 이어가기</button><button id="lateNew">여기서 시작하기</button></div><p id="saveNotice"></p></div></div>
+<div id="lateStart" class="late-modal"><div class="late-dialog"><span class="eyebrow">CHAPTER 03 · A NAME IS NOT AN ORDER.</span><h2>무명</h2><h3>지워진 이름의 설원</h3><p id="startDescription">눈길은 마을 어귀까지 이어진다. 누군가 문패의 눈을 턴다. 눈이 걷혀도 이름이 있어야 할 자리는 비어 있다.</p><div class="start-buttons"><button id="lateContinue">기억 이어가기</button><button id="lateNew">여기서 시작하기</button></div><p id="saveNotice"></p></div></div>
 <div id="lateDialogue" class="late-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lateSpeaker"><section class="late-card late-dialog"><span class="eyebrow" id="dialogTag">MUMYEONG · FIELD RECORD</span><h2 id="lateSpeaker"></h2><p id="lateText"></p><div id="lateChoices" class="late-choices"></div><div class="dialog-footer"><small id="latePage"></small><button id="lateNext">계속 E / Enter</button></div></section></div>
 <div id="lateJournal" class="late-modal" hidden role="dialog" aria-modal="true" aria-labelledby="journalTitle"><section class="late-card late-dialog"><span class="eyebrow">WHAT WE ACTUALLY HEARD</span><h2 id="journalTitle">발견 기록</h2><div id="journalEntries" class="journal-grid"></div><div class="dialog-footer"><small>모르는 기록은 채우지 않습니다.</small><button id="closeLateJournal">돌아가기</button></div></section></div>
 <div id="lateFilePanel" class="late-modal" hidden role="dialog" aria-modal="true" aria-labelledby="fileTitle"><section class="late-card late-dialog"><span class="eyebrow">KEEP YOUR JOURNEY</span><h2 id="fileTitle">진행 보관</h2><p>현재 행성의 진행을 파일로 보관하거나 가져올 수 있습니다. 읽지 못한 기록도 원본 그대로 내보낼 수 있습니다.</p><div class="late-choices"><button id="lateExport">현재 진행 내보내기</button><button id="lateExportRaw">저장 원본 보관</button><button id="lateImport">진행 가져오기</button><input type="file" id="lateSaveFile" accept=".json,application/json" hidden></div><p id="lateFileStatus" role="status"></p><div id="lateImportChoices" class="late-choices"></div><div class="dialog-footer"><small>다른 행성의 저장은 변경하지 않습니다.</small><button id="closeLateFiles">돌아가기</button></div></section></div>
@@ -662,16 +662,17 @@ function writeTide(store,state){
  return next;
 }
 const SWAEHAE_SCENES={
- arrival:['발밑의 관문은 모래가 아니라, 바닷물이 말라붙은 계단 위에 열렸다.\n멀리 배들이 묶여 있다. 돛은 모두 육지 쪽을 향한다.','[제방 안전 확인. 외부 항로 봉쇄 유지.]\n사람을 반기는 말보다, 오래된 안내 방송이 먼저 들렸다.','루미: “유온에서는 숲이 말을 못 했어요. 여기는 사람들이 말하고 있는데…… 문은 듣지 않네요.”'],
+ arrival:['발밑의 관문은 바닷물이 말라붙은 계단 위에 열렸다. 계단 끝에는 배들이 한 줄로 묶여 있다.','[제방 안전 확인. 외부 항로 봉쇄 유지.]\n사람을 반기는 말보다, 오래된 안내 방송이 먼저 들렸다.','루미: “방송은 안전하다고만 하네요. 그동안 누가 항구에서 기다렸는지, 나루에게 물어봐요.”'],
  naru:['나루: “파도가 길을 삼킨 날, 명령권자가 제방을 닫았어요. 그 덕분에 살아남았죠.”','나루가 소매를 걷는다. 손목에 밧줄이 파고든 자국이 희다. “그날 마지막 배를 제가 당겼어요. 안에 몇 사람이 있는지 몰라서, 손에 닿는 줄은 다 잡았죠.”','주인공: “그 뒤로 한 번도 열지 않았나요?”\n나루: “닫아야 한다는 명령은 남았는데, 언제 열어도 되는지는 없었거든요.”','나루: “명령을 가진 사람이라면 열 수 있겠죠. 하지만 먼저 저 물을 봐요. 문만 연다고 길이 돌아오지는 않아요.”\n서쪽은 저류지, 동쪽은 배수로다. 두 수문과 중앙 수압계를 직접 살펴보자.'],
  child:['도하: “이 배는 바다에 띄우려고 만든 거예요. 어른들은 책장으로 쓰면 튼튼하겠대요.”','주인공: “어디로 가고 싶은데?”\n도하: “저도 아직 몰라요. 그래도 배가 어느 쪽으로 가는지는, 물에 놓아 봐야 알잖아요.”','루미는 기록장에 목적지를 쓰려다 멈춘다. 대신 ‘배를 띄워 보고 싶다’고 적는다.'],
- foregate:['중앙 보행교가 내려앉으며 수문 안쪽의 원형 방이 드러났다.\n벽에 걸린 문장은 파도에 닳아 있었다. [안전은 정지된 상태로 유지한다.]','녹슨 문틀에는 오래된 출항 통지서가 붙어 있다.\n허가를 기다리는 날짜는 적혀 있지만, 기다림이 끝나는 날은 비어 있다.','루미: “이 문 앞에서 얼마나 오래 기다렸을까요.”\n주인공은 닳아 버린 통지서에서 손을 뗀다. 방 안에서 낮은 울림이 돌아온다.','문지기의 수압계가 붉게 기울어진다.\n[외부 항로 봉쇄. 접근하는 압력을 배출한다.]']
+ foregate:['중앙 보행교가 내려앉으며 수문 안쪽의 원형 방이 드러났다.\n벽에 걸린 문장은 파도에 닳아 있었다. [안전은 정지된 상태로 유지한다.]','녹슨 문틀에는 오래된 출항 통지서가 붙어 있다.\n허가를 기다리는 날짜는 적혀 있지만, 기다림이 끝나는 날은 비어 있다.','루미: “이 문 앞에서 얼마나 오래 기다렸을까요.”\n주인공은 닳아 버린 통지서에서 손을 뗀다. 방 안에서 낮은 울림이 돌아온다.','문지기의 수압계가 붉게 기울어진다.\n[외부 항로 봉쇄. 접근하는 압력을 배출한다.]'],
+ departure:['나루가 출항 게시판에 무명으로 이어지는 옛 항로를 펼친다. “이 노선은 돌아오는 사람을 종소리로 맞았어요. 배는 다시 띄울 수 있는데, 지금은 저쪽에서 부르는 소리를 들을 수가 없네요.”','루미: “이제 쇄해에서는 누가 떠날지 주민에게 물을 수 있어요. 무명에 가면 무슨 일이 있었는지 그곳 사람에게 직접 들어 봐요.”\n다음 장 · 무명']
 };
 
 // Chapters III and IV: observations and voluntary responses, never collectible counts.
 const LATE_PLANETS={
  mumyeong:{id:'mumyeong',number:3,name:'무명',roman:'Mumyeong',subtitle:'지워진 이름의 설원',boss:'백면의 기록관 · 네벨',next:'hwanseong',previous:'swaehae',color:'#b9d9e8',tag:'A NAME IS NOT AN ORDER.',
- arrival:['눈길은 마을 어귀까지 이어진다. 집 앞에서 누군가 문패의 눈을 털고 있다.','루미: “저쪽 종탑에 사람이 있어요. 먼저 인사하고 가요.”'],
+ arrival:['눈길은 마을 어귀까지 이어진다. 누군가 문패의 눈을 턴다. 눈이 걷혀도 이름이 있어야 할 자리는 비어 있다.','루미: “돌아오는 사람을 맞았던 종이 저기 있어요. 언제부터 울리지 않았는지, 종탑에 있는 분에게 물어봐요.”'],
  objects:[
  {id:'keeper',x:4,z:5,kind:'npc',actor:'elder',name:'시온 · 종을 지키는 사람'},
  {id:'carver',x:-8,z:6,kind:'npc',actor:'worker',name:'단우 · 문패 수리공',topics:[
@@ -697,7 +698,7 @@ const LATE_PLANETS={
  victory:['네벨의 가면이 갈라진다. 안쪽에는 얼굴 대신 서로 겹친 문장들이 있다.','[이름이 없으면 요청을 판별할 수 없다. 판별할 수 없는 목소리는 보존 대상에서 제외한다.]','루미: “이름을 되찾는 것만으로는 똑같아지겠네요. 이름 없이 한 말도, 들을 수 있어야 해요.”'],
  endings:{restore:['주인공은 명령석에서 자신의 이름을 분리하고 주민들의 기록만 복원했다.','하제가 종탑 기록 옆에 빈 의자를 끌어온다. 시온은 한참 앉아 있다가 적는다. “나는 빛을 먼저 보았다. 종을 늦게 울린 것은 아니었다.” 하제도 자기 자리에 앉아 그날 발밑의 떨림을 적는다.\n무명 완료 · 「지워지지 않는 흔적」'],witness:['루미: “이름이 없던 동안에도, 저는 당신한테 말을 걸었어요.”','주인공: “나를 알아보지 못해도 괜찮아. 오늘의 대답부터 기억해 줄래?”','작은 종이 울린다. 누군가의 허가를 기다리는 경보가 아니라, 돌아온 사람을 알리는 소리다.\n무명 완료 · 「이름 없이 부르는 사이」']}}
  ,hwanseong:{id:'hwanseong',number:4,name:'환성',roman:'Hwanseong',subtitle:'돌아온 목소리의 궤도',boss:'최초 명령 · 아르케',previous:'mumyeong',color:'#ddc7ff',tag:'ASK AGAIN TOMORROW.',
- arrival:['땅 위에 서 있는데 발 아래로 별이 흐른다. 멀리서 통신환 하나가 천천히 돌아간다.','루미: “갑판을 따라가면 소리가 난 곳에 닿을 거예요.”'],
+ arrival:['갑판 아래로 별이 흐른다. 돌아가는 통신환마다 다른 목소리가 들리다가 같은 자리에서 끊긴다.','루미: “저 환들은 유온, 쇄해, 무명을 향하고 있어요. 갑판에 있는 응답대에서 누가 말을 보내는지부터 확인해요.”'],
  objects:[{id:'lumi',x:4,z:7,kind:'npc',actor:'lumi',name:'루미'},
  {id:'technician',x:9,z:-8,kind:'npc',actor:'worker',name:'서린 · 통신환 정비사',topics:[
   ['통신환이 따로 도는 이유를 묻는다','“행성마다 회신이 돌아오는 시간이 달라요. 세 환을 맞춰 돌리면 가장 느린 곳은 말을 시작할 기회조차 놓칩니다.”'],
@@ -733,8 +734,8 @@ const ORBIT_FINAL_ARRIVAL=[
 ];
 const ORBIT_FINAL_ASSEMBLY=[
  '세 회선이 원탁으로 돌아온다. 숲과 부두에서 온 기록, 이름 칸이 비어 있는 신호가 각자의 자리에서 잠시 겹친다.',
- '관리핵: “각 회선을 열어 둘 경우, 이후의 안전은 보장할 수 없습니다.”\n기록 속의 나: “나는 그 말을 듣고 문을 닫았다.”',
- '주인공: “알아. 이번에는 여기서 대답을 기다릴 수 있어.”\n루미가 원탁에서 한 걸음 물러선다. 선택할 자리가 비워진다.'
+ '관리핵: “유온의 경계를 정하십시오. 쇄해의 출항을 허가하십시오. 무명의 발신자를 확인하십시오.”\n주인공은 입력란을 본다. 원탁은 세 질문의 답을 한 사람에게만 요구하고 있다.',
+ '관리핵: “각 회선을 열어 둘 경우, 이후의 안전은 보장할 수 없습니다.”\n기록 속의 나: “나는 그 말을 듣고 문을 닫았다.”\n주인공: “알아. 이번에는 여기서 대답을 기다릴 수 있어.”'
 ];
 
 // Mandatory story scenes. Never included in first-visit briefings.
@@ -1113,7 +1114,7 @@ function lateFinish(ending){
 function lateShowEnding(){
  lateOverlay=true;lateKeys.clear();lateEl('endingSplash').hidden=false;
  lateSet('endingTitle',isSnow?(lateState.ending==='witness'?'이름 없이 부르는 사이':'지워지지 않는 흔적'):(lateState.ending==='shared'?'내일은 또 물어봐 줘요':'대답을 기다리는 사람'));
- lateSet('endingText',isSnow?'지워진 이름의 설원에서 서로 다른 기억을 함께 남겼습니다.\n궤도로 이어지는 항로가 열렸습니다.':'유온의 숨, 쇄해의 길, 무명의 이름, 환성의 목소리.\n이야기의 끝에서도 항로는 닫히지 않습니다.');
+ lateSet('endingText',isSnow?'종탑에 남긴 기록이 환성의 궤도에서 응답을 받았습니다.\n이제 그곳으로 가면 누가 세 행성의 목소리를 듣고 있었는지 알 수 있습니다.':'세 행성의 목소리가 환성에 닿았습니다.\n이야기의 끝에서도 항로는 닫히지 않습니다.');
  lateEl('endingExplore').focus();lateUpdateHUD();
 }
 function lateTravelMenu(){

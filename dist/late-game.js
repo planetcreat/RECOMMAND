@@ -236,7 +236,7 @@ function lateFinish(ending){
 function lateShowEnding(){
  lateOverlay=true;lateKeys.clear();lateEl('endingSplash').hidden=false;
  lateSet('endingTitle',isSnow?(lateState.ending==='witness'?'이름 없이 부르는 사이':'지워지지 않는 흔적'):(lateState.ending==='shared'?'내일은 또 물어봐 줘요':'대답을 기다리는 사람'));
- lateSet('endingText',isSnow?'지워진 이름의 설원에서 서로 다른 기억을 함께 남겼습니다.\n궤도로 이어지는 항로가 열렸습니다.':'유온의 숨, 쇄해의 길, 무명의 이름, 환성의 목소리.\n이야기의 끝에서도 항로는 닫히지 않습니다.');
+ lateSet('endingText',isSnow?'종탑에 남긴 기록이 환성의 궤도에서 응답을 받았습니다.\n이제 그곳으로 가면 누가 세 행성의 목소리를 듣고 있었는지 알 수 있습니다.':'세 행성의 목소리가 환성에 닿았습니다.\n이야기의 끝에서도 항로는 닫히지 않습니다.');
  lateEl('endingExplore').focus();lateUpdateHUD();
 }
 function lateTravelMenu(){
