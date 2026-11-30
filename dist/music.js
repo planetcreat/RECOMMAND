@@ -2,7 +2,8 @@ export const PLANET_TRACKS={
  yuon:'남겨진 숨',
  swaehae:'닻 아래의 물결',
  mumyeong:'눈에 남은 이름',
- hwanseong:'대답이 닿는 궤도'
+ hwanseong:'대답이 닿는 궤도',
+ theme:'첫 신호 · 메인 테마'
 };
 
 export const MUSIC_KEY='recommand-music-v1';

@@ -15,6 +15,24 @@ const instruments={
 
 // Each bar holds a bass note, a chord voicing, and melody events [beat, note, duration].
 const pieces={
+ theme:{bpm:116,beats:4,lead:'flute',keys:'piano',space:.22,bars:[
+  [48,[60,64,67],[[.25,76,.4],[1,79,.43],[2.25,74,.66]]],
+  [45,[57,60,64],[[.5,72,.46],[1.5,76,.48],[3,81,.6]]],
+  [41,[57,60,65],[[0,79,.58],[1.25,77,.42],[2,76,.75]]],
+  [43,[55,62,67],[[.75,74,.55],[2.5,79,1.08]]],
+  [48,[60,64,67],[[0,84,.5],[1.25,79,.54],[2.75,81,.65]]],
+  [45,[57,62,64],[[.25,76,.5],[1.5,74,.52],[3,72,.72]]],
+  [41,[57,60,65],[[.5,72,.33],[1.25,77,.6],[2.75,76,.65]]],
+  [43,[55,62,67],[[0,74,.78],[1.75,79,1.15]]],
+  [46,[58,62,65],[[.25,77,.48],[1,81,.55],[2.5,86,.76]]],
+  [41,[57,60,65],[[0,84,.51],[1.5,81,.66],[3,79,.67]]],
+  [45,[57,60,64],[[.5,76,.56],[1.75,79,.48],[2.75,84,.86]]],
+  [43,[55,59,65],[[0,83,.76],[1.75,79,1.05]]],
+  [48,[60,64,67],[[.25,76,.4],[1,79,.43],[2.25,74,.66]]],
+  [45,[57,60,64],[[.5,72,.46],[1.5,76,.48],[3,81,.6]]],
+  [41,[57,60,65],[[0,79,.58],[1.25,77,.42],[2,76,.75]]],
+  [43,[55,62,67],[[.65,74,.55],[2.1,72,1.15]]]
+ ]},
  yuon:{bpm:82,beats:4,lead:'flute',keys:'piano',space:.19,bars:[
   [41,[53,57,64],[[.75,69,.7],[1.75,72,.75],[2.8,74,1.05]]],
   [40,[52,55,60],[[0,72,1.35],[2.45,67,.9]]],
@@ -103,6 +121,26 @@ function arrangement(name,score){
    events.push({instrument,midi,start:clock+at*localBeat,seconds:length*localBeat,velocity:velocity*spread,extraPan});
   };
   const last=bar===score.bars.length-1;
+  if(name==='theme'){
+   // Leave room for the opening phrase, drop the pulse before the bridge,
+   // then bring back the motif with a wider piano voicing.
+   const intro=bar<2, bridge=bar>=8&&bar<12, turnaround=bar===7||last;
+   const pulse=intro||turnaround?[0]:bridge?[0,2]:[0,1.5,2.5];
+   for(const at of pulse)play('piano',bass,at,at===0?.62:.29,at===0?.32:.16);
+   const picking=intro?[.5,2.75]:turnaround?[.5,1.25]:bridge?[.75,2.75]:[.5,1.25,2,2.75,3.5];
+   for(const [i,at] of picking.entries()){
+    play('harp',chord[i%3]+12,at,.35,i%2?.115:.18);
+    if(!intro&&i===1)play('piano',chord[(bar+i)%3],at+.035,.54,.18,-.10);
+   }
+   if(bridge||bar===12||bar===13)
+    play('cello',bridge?chord[0]-12:bass,.12,2.7,bridge?.23:.16);
+   for(const [i,[at,note,length]] of melody.entries())
+    play(turnaround?'piano':'flute',note,at,length,i===0?.36:i===melody.length-1?.32:.27);
+   if(bar===3||bar===11)play('glock',chord[2]+24,3.36,.38,.10);
+   if(bar===12||bar===14)play('piano',chord[2]+12,.82,1.25,.14);
+   clock+=localBeat*score.beats;
+   continue;
+  }
   play('cello',bass,.03,score.beats-(last?.7:.25),name==='hwanseong'?.32:.19);
   if(score.keys){
    const rhythm=name==='swaehae'?[.02,.68,1.36]:name==='mumyeong'?[.16,1.78]:[.03,1.13,2.28,3.24];

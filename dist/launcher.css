@@ -27,3 +27,5 @@ header button, #journeyBackupOpen, .audioSettings, .audioSettings button { font-
   .briefVisual { height: 54px; }
   #briefBody { min-height: 0; }
 }
+#titleOpening .opening-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
+#titleOpening #openingStart { background:#d1d6b5; color:#183139; }

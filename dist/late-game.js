@@ -27,7 +27,7 @@ let lateState=lateLoad.state||newLateState(latePlanet),lateStarted=false,latePau
 let latePracticeMode=false,lateTrialReturn=null,lateImportPending=null;
 const orbitRelays=['garden','sea','snow'];
 const orbitSignalColors=[[.62,.88,.66],[.46,.82,.95],[.83,.79,.98]];
-let lateScoreScene=1,lateOrbitWake=-Infinity,orbitAudio;
+let lateScoreScene=1,lateOrbitWake=-Infinity,orbitConvergence=-Infinity,orbitAudio;
 const latePriorName=readTravelerName(k=>localStorage.getItem(k));
 const latePlayer={x:lateState.player.x,z:lateState.player.z,hp:lateState.player.hp,face:{x:0,z:-1},walk:0,dash:0,dashing:0,inv:0,slash:0,wave:0};
 const lateMotor=new CharacterMotor(),lateMotion=new MotionPresenter(latePlayer);const lateCamera=lateMotion.camera;
@@ -41,7 +41,9 @@ function lateSave(){
  try{lateSaveGuard.write(()=>writeLate(localStorage,lateState));lateSaveError=false;return true;}catch(e){if(!lateSaveError)lateToast(e.code==='RECOMMAND_SAVE_CONFLICT'?CHAPTER_SAVE_CONFLICT:'자동 저장을 사용할 수 없습니다. 진행 보관에서 파일로 남겨 주세요.');lateSaveError=true;return false;}
 }
 function lateTalk(title,lines,after=null,choices=null,tag=null){
- lateKeys.clear();lateDialogue={title,lines,index:0,after,choices};lateEl('lateDialogue').hidden=false;lateSet('dialogTag',tag||lateConfig.roman.toUpperCase()+' · FIELD RECORD');lateRenderDialogue();
+ lateKeys.clear();lateDialogue={title,lines,index:0,after,choices};const panel=lateEl('lateDialogue');
+ panel.hidden=false;panel.classList.toggle('orbit-convergence',tag==='THE LAST RESPONSE');
+ lateSet('dialogTag',tag||lateConfig.roman.toUpperCase()+' · FIELD RECORD');lateRenderDialogue();
 }
 function lateButton(parent,label,handler,primary=false){const b=document.createElement('button');b.textContent=label;if(primary)b.className='primary';b.onclick=handler;parent.append(b);return b;}
 function lateRenderDialogue(){
@@ -84,6 +86,9 @@ function lateInteract(){
  }
  if(o.topics){
   const topics=o.topics.map(([label,...lines])=>({label,action:()=>lateTalk(o.name,lines)}));
+  if(lateState.fieldNoteRead)topics.push({label:'아까 본 기록에 대해 묻는다',action:()=>lateTalk(o.name,[isSnow
+   ?'단우: “그 맨 위 줄은 제가 새긴 게 아니에요. 먼저 돌아온 이웃이 자기 키에 맞춰 표시했죠. 덕분에 저도 길을 찾았습니다.”'
+   :'서린: “‘수신 대기’를 제가 적었어요. 같은 시간에 대답하라고 하면 가장 멀리 사는 사람부터 사라지거든요.”'])});
   topics.push({label:'다음에 다시 이야기한다',action:()=>{}});
   lateTalk(o.name,[isSnow?'나무 문패를 다듬던 단우가 당신을 돌아본다.':'서린이 통신환에서 눈을 떼고 당신 쪽으로 몸을 돌린다.'],null,topics);
   return;
@@ -124,18 +129,18 @@ function lateInteractSecret(o){
  }
 }
 function lateOrbitFinale(){return !isSnow&&lateState.boss&&!lateState.ending;}
-function lateOrbitReplySounds(){
+function lateOrbitReplySounds(notes=[[587,.03,.045,.4],[880,.72,.045,.4]]){
  try{
   orbitAudio??=new (window.AudioContext||window.webkitAudioContext)();
   void orbitAudio.resume().catch(()=>{});
   const now=orbitAudio.currentTime;
-  for(const [frequency,delay] of [[587,.03],[880,.72]]){
+  for(const [frequency,delay,volume,length] of notes){
    const tone=orbitAudio.createOscillator(),gain=orbitAudio.createGain(),start=now+delay;
    tone.type='sine';tone.frequency.value=frequency;
-   gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(.045,start+.035);
-   gain.gain.exponentialRampToValueAtTime(.001,start+.38);
+   gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.035);
+   gain.gain.exponentialRampToValueAtTime(.001,start+length-.02);
    tone.connect(gain);gain.connect(orbitAudio.destination);tone.onended=()=>{tone.disconnect();gain.disconnect();};
-   tone.start(start);tone.stop(start+.4);
+   tone.start(start);tone.stop(start+length);
   }
  }catch{/* The text and lights also carry the response. */}
 }
@@ -148,6 +153,8 @@ function lateOrbitCall(index){
 function lateOrbitAssembly(){
  const missing=ORBIT_FINAL_CALLS.filter((_,i)=>!lateState.finalSignals[i]).map(call=>call.planet);
  if(missing.length){lateTalk('응답의 원탁',['아직 끝까지 확인하지 못한 회선이 남아 있다.\n'+missing.join(' · ')]);return;}
+ orbitConvergence=lateClock;
+ lateOrbitReplySounds([[196,.08,.042,1.22],[293.66,.34,.032,1.12],[392,.68,.028,1.02]]);
  lateTalk('환성 · 돌아온 목소리',ORBIT_FINAL_ASSEMBLY,lateFinalChoice,null,'THE LAST RESPONSE');
 }
 function lateOrbitInteract(o){
@@ -599,11 +606,30 @@ function lateArenaDraw(){
  lateRenderer.drawDynamic(makeLateBossModel(isSnow?'mumyeong':'hwanseong',0,0,-64,lateClock,b,lateSoft));
  if((b.pattern==='snow'||b.pattern==='echo')&&b.phase==='warn')for(const h of b.hazards.filter(h=>!h.real))lateRenderer.sprite(lateArt.actor('elder',lateFallback),h.x,.5,h.z,2.4,3.3,.25);
 }
+function drawOrbitConvergence(){
+ const elapsed=lateClock-orbitConvergence;
+ if(elapsed>=4.2)return;
+ const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const g=new Geometry();g.alpha=still?.72:Math.min(1,elapsed*4,(4.2-elapsed)*.85);
+ for(const [index,id]of orbitRelays.entries()){
+  // Start each ribbon at its physical relay and end above the same table.
+  const relay=lateConfig.objects.find(o=>o.id===id),color=orbitSignalColors[index];
+  const span=still?1:clamp((elapsed-index*.22)/1.12,0,1);
+  const point=(t,offset)=>[relay.x*(1-t)+offset,1.35+5.6*Math.sin(t*Math.PI)+t*(2.03+index*.36),relay.z+(-21-relay.z)*t];
+  const pieces=lateSoft?10:18;
+  for(let i=0;i<pieces&&i/pieces<span;i++){
+   const a=i/pieces,b=Math.min((i+1)/pieces,span),width=.095+.23*Math.sin(b*Math.PI);
+   g.quad(point(a,-width),point(a,width),point(b,width),point(b,-width),color);
+  }
+  if(span===1)g.ring(0,3.38+index*.36,-21,1.05+index*.60,color,32,.14);
+ }
+ lateRenderer.drawDynamic(g);
+}
 function lateDraw(alpha=1,dt=1/60){
  const pose=lateMotion.sample(latePlayer,alpha,dt,{frozen:!lateStarted||latePaused||!!lateDialogue||lateOverlay,dashing:(lateArena?.dashing||latePlayer.dashing)>0});
  motionTelemetry(lateEl('lateWorld'),latePlayer,pose,lateSimulationClock);
  lateRenderer.begin(lateCamera.x,lateCamera.z,.011);if(lateBackdropMesh)lateRenderer.mesh(lateBackdropMesh);lateRenderer.mesh(lateTerrainMesh);
- if(lateArena)lateArenaDraw();else{lateRenderer.mesh(lateArchitectureMesh);lateGroundDetails();}
+ if(lateArena)lateArenaDraw();else{lateRenderer.mesh(lateArchitectureMesh);lateGroundDetails();if(lateOrbitFinale())drawOrbitConvergence();}
  const combatPose=combatSpritePose(lateEffects,alpha,pose.dashBlend,lateArena?.inv||latePlayer.inv,lateClock);
  lateRenderer.sprite(lateArt.hero(pose,lateFallback),pose.x,pose.bob,pose.z,1.9*pose.width*combatPose.width,2.65*pose.height*combatPose.height,combatPose.opacity);
  lateVFX.draw(lateEffects,[],lateClock);lateRenderer.finish();
@@ -666,6 +692,16 @@ lateEl('lateInteract').onclick=lateInteract;lateEl('lateSlash').onclick=()=>late
 lateEl('latePause').onclick=latePauseToggle;lateEl('lateRecords').onclick=lateOpenJournal;lateEl('closeLateJournal').onclick=()=>lateCloseOverlay('lateJournal');lateEl('lateFiles').onclick=lateOpenFiles;lateEl('closeLateFiles').onclick=()=>{lateImportPending=null;lateCloseOverlay('lateFilePanel');};
 lateEl('latePractice').onclick=()=>{if(!lateState.boss||lateDialogue||lateOverlay)return;lateEnterArena(null,true);};
 lateEl('endingExplore').onclick=()=>lateCloseOverlay('endingSplash');lateEl('endingTravel').onclick=()=>{lateCloseOverlay('endingSplash');if(isSnow)lateTravel('hwanseong');else lateTravelMenu();};
+function lateShowCredits(open){
+ lateEl('endingSplash').hidden=open;
+ lateEl('lateCredits').hidden=!open;
+ lateEl(open?'creditsClose':'endingCredits').focus();
+ if(window.parent!==window)window.parent.postMessage({type:'recommand-orbit-credits',chapter:latePlanet,open},'*');
+}
+if(!isSnow){
+ lateEl('endingCredits').onclick=()=>lateShowCredits(true);
+ lateEl('creditsClose').onclick=()=>lateShowCredits(false);
+}
 lateEl('lateExport').onclick=()=>{if(!lateStarted&&!lateLoad.state){lateSet('lateFileStatus','아직 시작한 진행이 없습니다. 저장 원본 보관을 사용하세요.');return;}lateSave();lateDownload('RECOMMAND-'+latePlanet+'-save.json',JSON.stringify(lateState,null,2));lateSet('lateFileStatus','현재 행성의 진행 파일을 내보냈습니다.');};
 lateEl('lateExportRaw').onclick=()=>{
  try{const entries={};for(const suffix of['','.backup','.unreadable'])entries[suffix||'primary']=localStorage.getItem(LATE_KEYS[latePlanet]+suffix);lateDownload('RECOMMAND-'+latePlanet+'-originals.json',JSON.stringify({format:'RECOMMAND-RECOVERY',planet:latePlanet,entries},null,2));lateSet('lateFileStatus','저장 원본과 백업을 변경 없이 보관했습니다.');}catch(e){lateSet('lateFileStatus','저장소 접근 실패: '+e.message);}
@@ -695,6 +731,7 @@ addEventListener('keydown',e=>{
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;
  if(k==='escape'){
   if(lateImportPending){lateImportPending=null;lateEl('lateImportChoices').replaceChildren();return;}
+  if(!isSnow&&!lateEl('lateCredits').hidden){lateShowCredits(false);return;}
   if(lateOverlay){for(const id of['lateJournal','lateFilePanel','endingSplash'])if(!lateEl(id).hidden){lateCloseOverlay(id);return;}}latePauseToggle();return;
  }
  if(lateOverlay)return;if(k==='e'||k==='enter'&&lateDialogue){lateInteract();return;}

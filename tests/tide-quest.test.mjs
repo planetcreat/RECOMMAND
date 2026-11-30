@@ -10,8 +10,10 @@ const ready=()=>({...initial(),introduced:true,observations:[true,true,true]});
 test('harbor display eases the bridge and carries current highlights through a reversal',()=>{
  const sealed=harborTideVisual('sealed'),moving=harborTideVisual('filling',sealed,.1);
  assert(moving.values[0]>sealed.values[0]&&moving.values[0]<.36);
+ assert(moving.shutters[0]>0&&moving.shutters[0]<1);assert.equal(moving.shutters[1],0);
  const changed=harborTideVisual('circulation',moving,.1);
  assert(changed.values[3]>0&&changed.values[3]<1);
+ assert(changed.shutters[0]>moving.shutters[0]&&changed.shutters[1]>0);
  assert(changed.phase[0]<moving.phase[0]&&changed.phase[1]>moving.phase[1]);
  assert.deepEqual(harborTideVisual('draining',changed,0),changed);
 });
@@ -101,6 +103,7 @@ test('the dock board remains in the journal after loading its save',()=>{
  game.close();const resumed=chapterBoot(game.a.state);
  resumed.els.get('chapterJournal').onclick();assert(resumed.a.dialog().lines.some(line=>line.includes('안개가 두꺼운 날')));
  assert.equal(resumed.a.state.introduced,false);
+ resumed.close();resumed.visit(8,11);assert.match(resumed.a.dialog().lines[0],/맨 아래 홈이 제 몫/);
 });
 
 test('boss strategy stays behind the completed hidden quest in both arrival and NPC dialogue',()=>{

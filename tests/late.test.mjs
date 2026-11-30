@@ -28,19 +28,19 @@ test('Hwanseong runtime waits for all calls and respects prior consent for the s
  const state=Object.assign(newLateState('hwanseong'),{arrived:true,boss:true,relays:[true,true,true],invited:[true,true,true],lumi:true,tomorrow:true});
  const journey={completed:[true,false,true],garden:true,sea:false,snow:true};
  let dialogue;
- const env={lateState:state,lateConfig:LATE_PLANETS.hwanseong,isSnow:false,ORBIT_FINAL_CALLS,ORBIT_FINAL_ASSEMBLY,
+ const env={lateState:state,lateConfig:LATE_PLANETS.hwanseong,isSnow:false,lateClock:10,orbitConvergence:-Infinity,ORBIT_FINAL_CALLS,ORBIT_FINAL_ASSEMBLY,
   lateTalk:(title,lines,after,choices)=>{dialogue={title,lines,after,choices};},lateToast(){},lateFinish(){},lateTravelMenu(){},latePriorName:'',
   lateJourney:()=>journey,recordFinalSignal,canShare};
  const first=worldSource.slice(worldSource.indexOf('function lateOrbitFinale('),worldSource.indexOf('function lateOrbitInteract('));
  const last=worldSource.slice(worldSource.indexOf('function lateFinalChoice('),worldSource.indexOf('function lateFinish('));
  vm.runInNewContext(first+last,env);
- env.lateOrbitAssembly();assert.equal(dialogue.after,undefined);
+ env.lateOrbitAssembly();assert.equal(dialogue.after,undefined);assert.equal(env.orbitConvergence,-Infinity);
  for(const index of [1,2,0]){
   env.lateOrbitCall(index);
   assert.equal(dialogue.lines[0],index===1?ORBIT_FINAL_CALLS[index].trace:ORBIT_FINAL_CALLS[index].voice);
   assert.equal(state.finalSignals[index],false);dialogue.after();
  }
- env.lateOrbitAssembly();assert.equal(dialogue.lines,ORBIT_FINAL_ASSEMBLY);dialogue.after();assert.equal(dialogue.choices.length,2);
+ env.lateOrbitAssembly();assert.equal(dialogue.lines,ORBIT_FINAL_ASSEMBLY);assert.equal(env.orbitConvergence,10);dialogue.after();assert.equal(dialogue.choices.length,2);
  journey.sea=true;env.lateFinalChoice();assert.equal(dialogue.choices.length,3);
 });
 

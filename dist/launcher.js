@@ -23,17 +23,23 @@ const seen=readBriefingSeen(k=>journeyStorage.getItem(k));let selected=null,chil
 const musicPrefs=readMusicSettings(k=>journeyStorage.getItem(k));
 const music=new PlanetMusic({contextFactory:()=>new (window.AudioContext||window.webkitAudioContext)(),clips:musicClips,delay:(f,ms)=>setTimeout(f,ms),onError:()=>{document.getElementById('musicStatus').textContent='음악을 재생할 수 없습니다. 음악 켜기를 다시 눌러 주세요.';document.getElementById('musicToggle').textContent='음악 켜기';document.getElementById('musicToggle').setAttribute?.('aria-pressed','false');}});
 music.setVolume(musicPrefs.volume);
+music.select('theme');
 const musicToggle=document.getElementById('musicToggle'),musicVolume=document.getElementById('musicVolume');
+const opening=document.getElementById('titleOpening'),openingMusic=document.getElementById('openingMusic');
 musicVolume.value=Math.round(musicPrefs.volume*100);
 function saveMusic(){try{journeyStorage.setItem(MUSIC_KEY,JSON.stringify({enabled:music.enabled,volume:music.volume}));}catch{}}
-function musicLabel(){musicToggle.textContent=music.enabled?'음악 끄기':'음악 켜기';musicToggle.setAttribute?.('aria-pressed',String(music.enabled));document.getElementById('musicStatus').textContent=(music.enabled?'재생 · ':'선택한 곡 · ')+PLANET_TRACKS[music.chapter];}
+function musicLabel(){musicToggle.textContent=music.enabled?'음악 끄기':'음악 켜기';musicToggle.setAttribute?.('aria-pressed',String(music.enabled));openingMusic.textContent=music.enabled?'메인 테마 끄기':'메인 테마 듣기';document.getElementById('musicStatus').textContent=(music.enabled?'재생 · ':'선택한 곡 · ')+PLANET_TRACKS[music.chapter];}
 musicLabel();
 musicToggle.onclick=async()=>{musicPrefs.enabled=false;const ok=await music.enable(!music.enabled);if(ok)musicLabel();saveMusic();};
+document.getElementById('openOpening').onclick=()=>opening.showModal();
+document.getElementById('openingClose').onclick=()=>opening.close();
+document.getElementById('openingStart').onclick=()=>{opening.close();openChapter('yuon');};
+openingMusic.onclick=()=>musicToggle.onclick();
 musicVolume.oninput=()=>{music.setVolume(Number(musicVolume.value)/100);saveMusic();};
 function selectMusic(chapter){music.select(chapter);if(musicPrefs.enabled&&!music.enabled){musicPrefs.enabled=false;void music.enable(true).then(ok=>{if(ok)musicLabel();});}musicLabel();}
 const backupUI=createJourneyBackupUI({document,window,store:journeyStorage,frame,names,current:()=>selected,ready:()=>childReady,reload:loadChapter,status:setStatus});
 function setStatus(message){status.hidden=false;document.getElementById('loadRetry').hidden=!selected;document.getElementById('loadMessage').textContent=message;}
-function loadChapter(name){childReady=false;music.setSceneLevel(1);selected=name;clearTimeout(loadTimer);setStatus('행성을 여는 중입니다…');document.getElementById('welcome').hidden=true;frame.hidden=false;const html=chapters[name].replace('__RECOMMAND_UI_FONT_CSS__',()=>fontCss);frame.srcdoc=chapterDocument(html,assets,qaScope,qaSoftware);document.title=names[name]+' · RE:COMMAND '+version;loadTimer=setTimeout(()=>setStatus('시작이 지연되고 있습니다. Chrome 또는 Edge에서 실행하거나 다시 열기를 눌러 주세요.'),15000);}
+function loadChapter(name){childReady=false;music.setSceneLevel(1);if(music.chapter!==name)selectMusic(name);selected=name;clearTimeout(loadTimer);setStatus('행성을 여는 중입니다…');document.getElementById('welcome').hidden=true;frame.hidden=false;const html=chapters[name].replace('__RECOMMAND_UI_FONT_CSS__',()=>fontCss);frame.srcdoc=chapterDocument(html,assets,qaScope,qaSoftware);document.title=names[name]+' · RE:COMMAND '+version;loadTimer=setTimeout(()=>setStatus('시작이 지연되고 있습니다. Chrome 또는 Edge에서 실행하거나 다시 열기를 눌러 주세요.'),15000);}
 function openChapter(name){if(backupUI.blocked||backupUI.isOpen())return;if(!Object.hasOwn(chapters,name))return;selectMusic(name);const next=pendingBriefing(name,seen);if(next.length){showBriefing(next,name,false);return;}loadChapter(name);}
 const narrator=new NarrationPlayer({makeAudio:src=>new window.Audio(src),duck:v=>music.duck(v),status:state=>{document.getElementById('voiceStatus').textContent=state==='playing'?'한국어 나레이션을 재생 중입니다.':state==='ended'?'음성 안내를 마쳤습니다.':'음성을 재생하지 못했습니다. 글로 계속할 수 있습니다.';}});
 function cancelVoice(){narrator.stop();}
@@ -51,5 +57,5 @@ document.getElementById('journeyHelp').onclick=()=>showBriefing([...PROLOGUE,...
 document.getElementById('loadRetry').onclick=()=>{if(selected)loadChapter(selected);};
 for(const button of document.querySelectorAll('[data-chapter]')){button.onclick=()=>openChapter(button.dataset.chapter);button.disabled=false;}
 document.getElementById('journeyHelp').disabled=false;
-window.addEventListener('message',e=>{if(e.source!==frame.contentWindow||!e.data)return;if(backupUI.handleMessage(e.data))return;if(e.data.type==='recommand-switch'){openChapter(e.data.chapter);return;}if(e.data.chapter!==selected)return;if(selected==='hwanseong'&&e.data.type==='recommand-orbit-score'&&[1,.42,.62,.85].includes(e.data.level)){music.setSceneLevel(e.data.level);return;}if(e.data.type==='recommand-child-ready'){childReady=true;clearTimeout(loadTimer);status.hidden=true;frame.focus();}if(e.data.type==='recommand-child-error'){clearTimeout(loadTimer);setStatus('불러오기 실패: '+e.data.message);}});
+window.addEventListener('message',e=>{if(e.source!==frame.contentWindow||!e.data)return;if(backupUI.handleMessage(e.data))return;if(e.data.type==='recommand-switch'){openChapter(e.data.chapter);return;}if(e.data.chapter!==selected)return;if(selected==='hwanseong'&&e.data.type==='recommand-orbit-score'&&[1,.42,.62,.85].includes(e.data.level)){music.setSceneLevel(e.data.level);return;}if(selected==='hwanseong'&&e.data.type==='recommand-orbit-credits'&&typeof e.data.open==='boolean'){music.setSceneLevel(1);selectMusic(e.data.open?'theme':selected);return;}if(e.data.type==='recommand-child-ready'){childReady=true;clearTimeout(loadTimer);status.hidden=true;frame.focus();}if(e.data.type==='recommand-child-error'){clearTimeout(loadTimer);setStatus('불러오기 실패: '+e.data.message);}});
 window.addEventListener('pagehide',()=>{cancelVoice();void music.visibility(true);});document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelVoice();void music.visibility(document.hidden);});

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {setImmediate as settle} from 'node:timers/promises';
 import {PlanetMusic,PLANET_TRACKS,readMusicSettings} from '../dist/music.js';
+import {launcherHarness} from './launcher-harness.mjs';
 
 function harness(){
  const ramps=[],sources=[],delays=[],decoded=[];
@@ -39,7 +40,7 @@ test('finale music level composes with narration and resets without changing sav
  music.duck(false);music.setSceneLevel(1);assert.equal(ramps.at(-1).v,.5);
 });
 
-test('four distinct Opus recordings are embedded byte-for-byte in the offline launcher',()=>{
+test('the theme and four planet recordings are embedded byte-for-byte in the offline launcher',()=>{
  const launcher=fs.readFileSync(new URL('../release/PLAY-RECOMMAND.html',import.meta.url),'utf8');
  const embedded=JSON.parse(launcher.match(/,musicClips=(\{[^\r\n]+\});/)[1]);
  assert.deepEqual(Object.keys(embedded),Object.keys(PLANET_TRACKS));
@@ -50,7 +51,25 @@ test('four distinct Opus recordings are embedded byte-for-byte in the offline la
   assert(Buffer.from(embedded[chapter],'base64').equals(file));
   return file.length;
  });
- assert.equal(new Set(tracks).size,4);
+ assert.equal(new Set(tracks).size,5);
+});
+
+test('the opening leads to Yuon and trusted credits messages select and restore the score',()=>{
+ const {elements,events,buttons}=launcherHarness({seenAll:true});
+ assert.match(elements.musicStatus.textContent,/첫 신호/);
+ elements.openOpening.onclick();
+ assert.equal(elements.titleOpening.open,true);
+ elements.openingStart.onclick();
+ assert.equal(elements.titleOpening.open,false);
+ assert.match(elements.musicStatus.textContent,/남겨진 숨/);
+ buttons.find(button=>button.dataset.chapter==='hwanseong').onclick();
+ const message=(open,source)=>events.message({source,data:{type:'recommand-orbit-credits',chapter:'hwanseong',open}});
+ message(true,{});
+ assert.match(elements.musicStatus.textContent,/대답이 닿는 궤도/);
+ message(true,elements.gameFrame.contentWindow);
+ assert.match(elements.musicStatus.textContent,/첫 신호/);
+ message(false,elements.gameFrame.contentWindow);
+ assert.match(elements.musicStatus.textContent,/대답이 닿는 궤도/);
 });
 
 test('music waits for enable, loops decoded recordings, crossfades and caches revisited chapters',async()=>{

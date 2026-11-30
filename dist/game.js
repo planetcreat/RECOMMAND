@@ -207,6 +207,13 @@ function interact(){
  }
  if(o.kind==='survey'){state.surveyRecord=true;showDialog(OLD_SURVEY.name,[OLD_SURVEY.text],save);}
  if(o.kind==='gardener'){
+  const knowsLedger=journal.some(entry=>entry.name===gardenLedger.name);
+  if(knowsLedger){
+   const line=state.complete
+    ?'세아가 장부의 빈 칸에 날짜를 적는다. “오늘은 모종보다 남쪽 뿌리부터 보기로 했어요. 내일도 그럴지는, 내일 가서 정할래요.”'
+    :'세아가 양손으로 그릇 하나의 크기를 그린다. “장부의 한 그릇은 집집마다 달랐어요. 그래서 물을 줄 땐 그 숫자보다 잎이 펴지는 걸 같이 봤죠.”';
+   showDialog(o.name,[line],undefined,{tag:'주민과의 대화'});return;
+  }
   const lines=state.complete
    ?['“보호 장치가 조용해지니 꽃을 심을 자리를 다시 고를 수 있겠네요. 물길부터 이웃들과 살펴볼래요.”']
    :['세아는 흙에 손가락을 대 본다. “유온에서는 뿌리에 물이 닿았는지 잎을 만져 알아봐요. 제단은 한때 뿌리와 저장고 사이의 물을 나눴어요.”','“숲에 갈 수 없게 되고 나서는 물이 남는 곳도, 마르는 곳도 직접 볼 수 없었죠. 그래서 요즘은 집 앞 화분으로 계절을 짐작해요.”'];

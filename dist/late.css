@@ -58,3 +58,12 @@ body:has(#lateStart:not([hidden])) .late-header {
   .late-touch { flex-wrap: wrap; }
   .late-touch button { padding: 7px; }
 }
+
+#lateDialogue.orbit-convergence {
+  place-items: end center;
+  background: linear-gradient(transparent 10%, #07121bab 85%);
+}
+#lateDialogue.orbit-convergence .late-dialog { max-height: 58vh; }
+#lateCredits dl { display:grid; grid-template-columns:minmax(6rem,auto) minmax(0,1fr); gap:10px 20px; margin:18px 0 24px; line-height:1.45; }
+#lateCredits dt { color:#cfdbb9; }
+#lateCredits dd { margin:0; overflow-wrap:anywhere; }

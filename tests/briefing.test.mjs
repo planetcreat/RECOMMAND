@@ -44,4 +44,7 @@ test('Yuon resident supplies optional world context without replacing Lumi’s f
  h.a.player.x=-12;h.a.player.z=-5;h.a.interact();
  assert.equal(h.get('dialogTag').textContent,'현장 기록');
  assert(h.a.journal().some(entry=>entry.name==='물 나눔 장부'));
+ while(h.a._dialog())h.a.advance();
+ h.a.player.x=-7;h.a.player.z=-5;h.a.interact();
+ assert.match(h.get('dialogText').textContent,/한 그릇/);
 });
