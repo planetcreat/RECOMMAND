@@ -13,7 +13,10 @@ const instruments={
  flute:{notes:[[69,'flute-mid'],[76,'flute-high']],pan:.24,attack:.095,release:.32},
  glock:{notes:[[84,'glock']],pan:.38,attack:.009,release:1.2},
  snare:{notes:[[60,'theme-snare']],pan:.06,attack:.004,release:.13,themeOnly:true},
- tambourine:{notes:[[60,'theme-tamb-1'],[61,'theme-tamb-2']],pan:.28,attack:.003,release:.16,themeOnly:true}
+ tambourine:{notes:[[60,'theme-tamb-1'],[61,'theme-tamb-2']],pan:.28,attack:.003,release:.16,themeOnly:true},
+ themeBass:{notes:[[36]],pan:0,attack:.023,release:.21,themeOnly:true},
+ themeChime:{notes:[[72]],pan:.30,attack:.014,release:.33,themeOnly:true},
+ themePad:{notes:[[60]],pan:0,attack:.27,release:.63,themeOnly:true}
 };
 
 // Each bar holds a bass note, a chord voicing, and melody events [beat, note, duration].
@@ -118,11 +121,23 @@ function convert(args,input){
  return result.stdout;
 }
 
+function makeThemeTone(voice,midi){
+ const note=440*2**((midi-69)/12),data=new Float32Array(rate*5);
+ for(let i=0;i<data.length;i++){
+  const t=i/rate,phase=t*note*Math.PI*2;
+  if(voice==='themeBass')data[i]=.50*Math.sin(phase)+.15*Math.sin(phase*2)+.045*Math.sin(phase*3);
+  else if(voice==='themeChime')data[i]=Math.exp(-t*2.7)*(.54*Math.sin(phase)+.16*Math.exp(-t*5)*Math.sin(phase*3+.64*Math.sin(phase*1.99)));
+  else data[i]=.33*Math.sin(phase)+.16*Math.sin(phase*2*1.003)+.11*Math.sin(phase*3*.997);
+ }
+ return data;
+}
+
 if(planet&&!Object.hasOwn(pieces,planet))throw Error('Unknown music planet: '+planet);
 
-for(const instrument of Object.values(instruments)){
+for(const [voice,instrument] of Object.entries(instruments)){
  if(instrument.themeOnly&&planet&&planet!=='theme')continue;
  instrument.samples=instrument.notes.map(([midi,file])=>{
+  if(!file)return {midi,data:makeThemeTone(voice,midi),scale:1};
   const raw=convert(['-v','error','-i',path.join(sampleDirectory,file+'.wav'),'-ac','1','-ar',String(rate),'-f','f32le','pipe:1']);
   const data=new Float32Array(raw.buffer,raw.byteOffset,raw.length/4);
   let peak=0;
@@ -145,11 +160,13 @@ function arrangement(name,score){
   if(name==='theme'){
    const full=bar>=8&&bar<16||bar>=24&&bar<30;
    const middle=bar>=16&&bar<24;
+   const reprise=bar>=24&&bar<30,leadIn=bar===23;
    const nextBass=score.bars[(bar+1)%score.bars.length][0];
    play('piano',bass,0,1.25,.32);
    play('piano',bass+(full?12:0),2,1.12,full?.28:.21);
    play('piano',nextBass,3.5,.53,.20);
    for(const [i,at] of [.5,1,1.75,2.5,3,3.75].entries()){
+    if(leadIn&&i>=4)break;
     const tone=chord[[0,2,1,3,2,1][i]];
     play('harp',tone,at,.55,i===2||i===5?.10:.16);
     if(full&&i%3===0)play('piano',tone+12,at+.02,.43,.11);
@@ -163,11 +180,25 @@ function arrangement(name,score){
     play('tambourine',61,2.5,.19,.087);
     if(bar%2===1)play('tambourine',60,3.5,.15,.055);
    }
+   if(reprise){
+    play('themeBass',bass-12,0,1.08,.17);
+    play('themeBass',bass-12,1.75,.69,.12);
+    play('themeBass',nextBass-12,3.48,.56,.12);
+    play('themePad',chord[2],.12,3.27,.095,-.53);
+    play('themePad',chord[0]+12,.39,3.04,.08,.49);
+   }
+   if(bar===24||bar===28){
+    // A short, answering figure takes the space left by the flute.
+    play('themeChime',chord[2]+12,2.62,.24,.17,.12);
+    play('themeChime',chord[3]+12,3.04,.27,.19,-.54);
+    play('themeChime',chord[0]+24,3.54,.47,.18,.18);
+   }
    if(bar%2===0&&bar>0)play('cello',chord[0],.17,3.75,full?.22:.14);
    if(bar%2===1)play('cello',chord[1],2.7,2.25,.13);
    for(const [i,[at,note,length]] of melody.entries()){
+    if((bar===24||bar===28)&&at>=2.5)break;
     const emphasis=i===0?.34:length>.9?.28:.23;
-    play(middle?'piano':'flute',note,at,length,emphasis);
+    play(middle?'piano':'flute',note,at,leadIn?Math.min(length,3.48-at):length,emphasis);
     if(full&&length>=1.25)play('piano',note-12,at+.045,length,.15);
    }
    if(bar===7||bar===15||bar===23||bar===29)play('glock',chord[3]+12,3,.55,.08);

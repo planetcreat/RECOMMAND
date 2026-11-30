@@ -29,6 +29,7 @@ export const LATE_PLANETS={
  ,hwanseong:{id:'hwanseong',number:4,name:'환성',roman:'Hwanseong',subtitle:'돌아온 목소리의 궤도',boss:'최초 명령 · 아르케',previous:'mumyeong',color:'#ddc7ff',tag:'ASK AGAIN TOMORROW.',
  arrival:['갑판 아래로 별이 흐른다. 돌아가는 통신환마다 다른 목소리가 들리다가 같은 자리에서 끊긴다.','루미: “저 환들은 유온, 쇄해, 무명을 향하고 있어요. 갑판에 있는 응답대에서 누가 말을 보내는지부터 확인해요.”'],
  objects:[{id:'lumi',x:4,z:7,kind:'npc',actor:'lumi',name:'루미'},
+ {id:'lookout',x:-11,z:8,kind:'station',name:'귀환을 바라보는 자리'},
  {id:'technician',x:9,z:-8,kind:'npc',actor:'worker',name:'서린 · 통신환 정비사',topics:[
   ['통신환이 따로 도는 이유를 묻는다','“행성마다 회신이 돌아오는 시간이 달라요. 세 환을 맞춰 돌리면 가장 느린 곳은 말을 시작할 기회조차 놓칩니다.”'],
   ['원탁의 쓰임을 묻는다','“옛 정비 장부에는 행성별로 빈 의자가 하나씩 있었어요. 언제든 누가 돌아와 앉으라는 뜻이었죠. 어느 날부터 모든 회선이 가운데 의자 하나로 연결됐고요.”']
@@ -41,6 +42,7 @@ export const LATE_PLANETS={
  {id:'sea',x:13,z:-17,kind:'relay',name:'쇄해 응답대'},
  {id:'snow',x:-12,z:-30,kind:'relay',name:'무명 응답대'},
  {id:'assembly',x:0,z:-21,kind:'console',name:'응답의 원탁'},
+ {id:'lamp',x:14,z:-28,kind:'station',name:'회신을 기다리는 등'},
  {id:'gate',x:0,z:-44,kind:'gate',name:'최초 명령의 관리핵'},
  {id:'tomorrow',x:9,z:13,kind:'secret',name:'내일을 위한 빈 의자'},
  {id:'portal',x:0,z:16,kind:'portal',name:'네 행성의 항로'}],
@@ -56,8 +58,8 @@ export const ORBIT_FINAL_CALLS=[
  {title:'무명에서 온 호출',planet:'무명',voice:'“제 이름은 지금 적지 않을래요. 그래도 제가 들은 건 남기고 싶어요. 그날 밤 종소리 뒤에도 누군가 걸어오는 소리가 났어요.”',trace:'발신자 칸이 비어 있다. 누군가 보내다 만 파형만 남았다. 빈칸을 채우지 않고 기다릴 수 있다.'}
 ];
 export const ORBIT_FINAL_ARRIVAL=[
- '아르케의 고리가 멈춘다. 발밑에서 규칙적으로 울리던 진동도 가라앉는다.',
- '잠시 뒤, 세 통신환이 갑판 위에 차례로 켜진다. 서로 다른 호출이 모두 같은 자리, 여행자의 입력란으로 밀려든다.',
+ '멈춘 고리 너머로 갑판의 등 하나가 켜진다. 잠깐 뒤, 조금 더 먼 자리에서도 불이 들어온다.',
+ '루미: “이 자리를 쓰던 사람들도 저쪽을 보며 기다렸겠죠. 이번에는 우리도 대답이 올 때까지 기다려요.”',
  '관리핵: “서로 다른 요청이 수신되었습니다. 하나의 명령으로 정리할까요?”\n루미: “잠깐만요. 아직 한 사람도 끝까지 말하지 못했어요.”',
  '세 응답대를 찾아 중간에서 끊긴 회선을 들어 보자.'
 ];
