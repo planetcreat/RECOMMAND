@@ -5,7 +5,7 @@ import {JOURNEY_KEYS,applyJourneyRestore,undoJourneyRestore} from '../dist/journ
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {installBackupBridge,chapterSaveGuard,CHAPTER_SAVE_CONFLICT} from '../dist/backup-bridge.js';
-import {TIDE_INITIAL,writeTide} from '../dist/tide.js';
+import {TIDE_INITIAL,HARBOR_START,writeTide} from '../dist/tide.js';
 import {newLateState,writeLate} from '../dist/late-state.js';
 
 test('old child pagehide cannot overwrite parent restore or its undo',()=>{
@@ -56,10 +56,10 @@ for(const planet of ['swaehae','mumyeong','hwanseong'])test(planet+' real save h
  const sea=planet==='swaehae',source=fs.readFileSync(new URL('../dist/'+(sea?'swaehae':'late-game')+'.js',import.meta.url),'utf8');
  const start=source.indexOf('function '+(sea?'saveSea':'lateSave')+'('),end=source.indexOf('function '+(sea?'seaTalk':'lateTalk')+'(',start);
  const guard=chapterSaveGuard(store.getItem,key);
- const box={JSON,Math,localStorage:store,backupCanSave:()=>true,seaState:structuredClone(TIDE_INITIAL),seaSaveBlocked:false,seaSaveFailed:false,seaSaveConflict:false,seaSaveGuard:guard,lateSaveGuard:guard,CHAPTER_SAVE_CONFLICT,writeTide,lateStarted:true,lateArena:null,lateState:newLateState(sea?'mumyeong':planet),latePlayer:{x:0,z:10,hp:100},lateSaveError:false,writeLate,lateToast(){}};
+ const box={JSON,Math,localStorage:store,backupCanSave:()=>true,seaState:structuredClone(TIDE_INITIAL),seaPlayer:{...HARBOR_START},seaArena:false,HARBOR_START,seaSaveBlocked:false,seaSaveFailed:false,seaSaveConflict:false,seaSaveGuard:guard,lateSaveGuard:guard,CHAPTER_SAVE_CONFLICT,writeTide,lateStarted:true,lateArena:null,lateState:newLateState(sea?'mumyeong':planet),latePlayer:{x:0,z:10,hp:100},lateSaveError:false,writeLate,lateToast(){}};
  vm.createContext(box);vm.runInContext(source.slice(start,end),box);
  const save=sea?()=>box.saveSea():()=>box.lateSave();
- const change=()=>{if(sea)box.seaState.introduced=true;else box.latePlayer.x=1;};
+ const change=()=>{if(sea){box.seaState.introduced=true;box.seaPlayer.z=5;}else box.latePlayer.x=1;};
  save();const initial=store.getItem(key);change();save();const changed=store.getItem(key);assert.notEqual(changed,initial);
  box.backupCanSave=installBackupBridge({window:{addEventListener:(k,f)=>events[k]=f},parent,chapter:planet,flush:save,pause(){},resume(){}});
  const send=type=>events.message({source:parent,data:{type,request:1}});

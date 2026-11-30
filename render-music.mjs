@@ -152,9 +152,9 @@ function arrangement(name,score){
  let clock=0;
  for(const [bar,[bass,chord,melody]] of score.bars.entries()){
   const localBeat=name==='theme'?beat:beat*(1+.027*Math.sin(bar*1.7));
-  const play=(instrument,midi,at,length,velocity,extraPan=0)=>{
+  const play=(instrument,midi,at,length,velocity,extraPan=0,breath=null)=>{
    const spread=.965+.045*Math.cos(events.length*2.13);
-   events.push({instrument,midi,start:clock+at*localBeat,seconds:length*localBeat,velocity:velocity*spread,extraPan});
+   events.push({instrument,midi,start:clock+at*localBeat,seconds:length*localBeat,velocity:velocity*spread,extraPan,breath});
   };
   const last=bar===score.bars.length-1;
   if(name==='theme'){
@@ -198,7 +198,16 @@ function arrangement(name,score){
    for(const [i,[at,note,length]] of melody.entries()){
     if((bar===24||bar===28)&&at>=2.5)break;
     const emphasis=i===0?.34:length>.9?.28:.23;
-    play(middle?'piano':'flute',note,at,leadIn?Math.min(length,3.48-at):length,emphasis);
+    if(middle){
+     play('piano',note,at,leadIn?Math.min(length,3.48-at):length,emphasis);
+    }else{
+     const release=(bar%4===3||bar===29)&&i===melody.length-1;
+     const sustained=length>=1.25;
+     const phrase=[.87,1,.98,.83][bar%4]+(full?.04:0);
+     const weight=(i===0?.29:sustained?.30:.21)*phrase*(release?.86:1);
+     const breath={rise:i===0?.095:.055,peak:sustained?.46:.27,tail:release?.35:sustained?.60:.51};
+     play('flute',note,at,release?length-.08:length,weight,0,breath);
+    }
     if(full&&length>=1.25)play('piano',note-12,at+.045,length,.15);
    }
    if(bar===7||bar===15||bar===23||bar===29)play('glock',chord[3]+12,3,.55,.08);
@@ -232,6 +241,11 @@ function arrangement(name,score){
  return {events,samples:Math.round(clock*rate)};
 }
 
+function fluteAirflow({peak,tail},progress){
+ const arch=progress<peak?progress/peak:1-(progress-peak)/(1-peak);
+ return tail+(1-tail)*Math.sin(arch*Math.PI/2);
+}
+
 function mix(name,score){
  const {events,samples}=arrangement(name,score);
  const left=new Float32Array(samples),right=new Float32Array(samples);
@@ -244,12 +258,18 @@ function mix(name,score){
   const lGain=Math.sqrt((1-pan)/2)*sample.scale*note.velocity,rGain=Math.sqrt((1+pan)/2)*sample.scale*note.velocity;
   const start=Math.round(note.start*rate),fadeIn=voice.attack*rate,fadeOut=Math.min(length*.6,voice.release*rate);
   let filtered=0;
-  const color=name==='hwanseong'?.31:note.instrument==='glock'?.41:.72;
+  const fixedColor=name==='hwanseong'?.31:note.instrument==='glock'?.41:.72;
+  const {breath}=note;
   for(let i=0;i<length;i++){
    const pos=i*ratio,k=Math.floor(pos),fraction=pos-k;
    const value=sample.data[k]*(1-fraction)+sample.data[k+1]*fraction;
+   const airflow=breath?fluteAirflow(breath,Math.min(1,i/(rate*note.seconds))):1;
+   const attack=breath?Math.sin(Math.min(1,i/(rate*breath.rise))*Math.PI/2):Math.min(1,i/fadeIn);
+   // Softer airflow rounds off the same recording's upper harmonics.
+   const color=breath?.23+.43*airflow:fixedColor;
    filtered+=color*(value-filtered);
-   const envelope=Math.min(1,i/fadeIn,(length-i)/fadeOut);
+   const release=Math.min(1,(length-i)/fadeOut);
+   const envelope=breath?attack*airflow*release:Math.min(attack,release);
    const index=(start+i)%samples;
    left[index]+=filtered*envelope*lGain;
    right[index]+=filtered*envelope*rGain;
