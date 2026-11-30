@@ -9,7 +9,7 @@
 전투만으로 끝나지 않습니다. **주민의 말을 듣고, 장치를 직접 살피고, 모은 근거를 바탕으로 명령을 선택하는 게임**입니다.
 
 - 현재 버전: 공개 안정판 **v0.6.3** · 최신 다운로드 **v0.6.4-preview.5** · 다음 버전 개발 중
-- 버전 기록: [변경 기록](CHANGELOG.md) · 버전을 올리는 기준: [버전 기준](docs/VERSIONING.md)(협의 중)
+- 버전 기록: [변경 기록](CHANGELOG.md) · 버전을 올리는 기준: [버전 기준](docs/VERSIONING.md)
 - 실행 환경: PC의 Chrome / Edge, 키보드 조작
 - 사용 기술: JavaScript · HTML · CSS · WebGL · Canvas 2D
 - 배포 형태: 설치 없이 여는 **통합 HTML 파일 하나**
