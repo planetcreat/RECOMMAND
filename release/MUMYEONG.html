@@ -596,7 +596,7 @@ function visualTerrain(x,z,planet='garden'){
 }
 
 const TIDE_SAVE_KEY='recommand-swaehae-v1';
-const TIDE_INITIAL={v:1,arrival:false,introduced:false,gates:[false,false],observations:[false,false,false],foregate:false,boat:{met:false,stage:'unknown',elapsed:0},boss:{defeated:false,rewritten:false}};
+const TIDE_INITIAL={v:1,arrival:false,introduced:false,gates:[false,false],observations:[false,false,false],foregate:false,dockLogRead:false,boat:{met:false,stage:'unknown',elapsed:0},boss:{defeated:false,rewritten:false}};
 const BOAT_SECONDS=14;
 const BOAT_STAGES=['unknown','charted','repaired','sailing','returned','complete'];
 function boatAction(s,action){
@@ -623,7 +623,7 @@ function harborTideVisual(status,previous,dt=0){
 function tideDescription(gates){return{sealed:'두 수문이 닫혀 있다. 항구 쪽 수압만 높아진다.',filling:'서쪽 저류지로 물이 들어간다. 오래된 벽면의 눈금이 잠긴다.',draining:'동쪽 배수로로 물이 빠진다. 물 아래에 묻혔던 되돌림 표식이 나타난다.',circulation:'물이 고이지 않고 순환한다. 중앙 보행교의 잠금이 풀렸다.'}[tideState(gates)];}
 function observeTide(state){const i=['filling','draining','circulation'].indexOf(tideState(state.gates));if(i>=0)state.observations[i]=true;return state;}
 function tideIntel(state){return state.observations.every(Boolean);}
-function decodeTide(raw){const s=typeof raw==='string'?JSON.parse(raw):raw;const bools=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>typeof x==='boolean');if(s?.v!==1||!['arrival','introduced','foregate'].every(k=>typeof s[k]==='boolean')||!bools(s.gates,2)||!bools(s.observations,3)||s.foregate&&!s.introduced)throw Error('쇄해의 기록을 읽을 수 없습니다.');const b=s.boat===undefined?{...TIDE_INITIAL.boat}:s.boat;if(!b||typeof b.met!=='boolean'||!BOAT_STAGES.includes(b.stage)||!Number.isFinite(b.elapsed)||b.elapsed<0||b.elapsed>BOAT_SECONDS||b.stage!=='unknown'&&(!b.met||!s.introduced||!s.observations.every(Boolean))||['returned','complete'].includes(b.stage)&&b.elapsed!==BOAT_SECONDS||['unknown','charted','repaired'].includes(b.stage)&&b.elapsed!==0)throw Error('종이배의 기록을 읽을 수 없습니다.');const boss=s.boss===undefined?{...TIDE_INITIAL.boss}:s.boss;if(!boss||typeof boss.defeated!=='boolean'||typeof boss.rewritten!=='boolean'||boss.defeated&&!s.foregate||boss.rewritten&&!boss.defeated)throw Error('벨로크의 기록을 읽을 수 없습니다.');return{v:1,arrival:s.arrival,introduced:s.introduced,gates:[...s.gates],observations:[...s.observations],foregate:s.foregate,boat:{met:b.met,stage:b.stage,elapsed:b.elapsed},boss:{defeated:boss.defeated,rewritten:boss.rewritten}};}
+function decodeTide(raw){const s=typeof raw==='string'?JSON.parse(raw):raw;const bools=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>typeof x==='boolean');if(s?.v!==1||!['arrival','introduced','foregate'].every(k=>typeof s[k]==='boolean')||!bools(s.gates,2)||!bools(s.observations,3)||s.foregate&&!s.introduced||s.dockLogRead!==undefined&&typeof s.dockLogRead!=='boolean')throw Error('쇄해의 기록을 읽을 수 없습니다.');const b=s.boat===undefined?{...TIDE_INITIAL.boat}:s.boat;if(!b||typeof b.met!=='boolean'||!BOAT_STAGES.includes(b.stage)||!Number.isFinite(b.elapsed)||b.elapsed<0||b.elapsed>BOAT_SECONDS||b.stage!=='unknown'&&(!b.met||!s.introduced||!s.observations.every(Boolean))||['returned','complete'].includes(b.stage)&&b.elapsed!==BOAT_SECONDS||['unknown','charted','repaired'].includes(b.stage)&&b.elapsed!==0)throw Error('종이배의 기록을 읽을 수 없습니다.');const boss=s.boss===undefined?{...TIDE_INITIAL.boss}:s.boss;if(!boss||typeof boss.defeated!=='boolean'||typeof boss.rewritten!=='boolean'||boss.defeated&&!s.foregate||boss.rewritten&&!boss.defeated)throw Error('벨로크의 기록을 읽을 수 없습니다.');return{v:1,arrival:s.arrival,introduced:s.introduced,gates:[...s.gates],observations:[...s.observations],foregate:s.foregate,dockLogRead:s.dockLogRead??false,boat:{met:b.met,stage:b.stage,elapsed:b.elapsed},boss:{defeated:boss.defeated,rewritten:boss.rewritten}};}
 function loadTide(read){
  let unreadable=false;
  for(const [suffix,source] of [['','primary'],['.backup','backup']]){
@@ -667,6 +667,10 @@ const LATE_PLANETS={
   ['문패의 빈칸을 묻는다','“이쪽에 이름을, 아래쪽에는 돌아오는 길의 표시를 새겼어요. 눈보라가 지나고 나면 집 모양이 다 똑같거든요.”','단우는 빈 나무판에 손을 올린다. “어떤 집은 이름 대신, 주인이 직접 고른 흠집만 남겨 달라고 했어요.”'],
   ['겨울을 나는 방법을 묻는다','“먼저 돌아온 사람이 자기 집의 눈을 털고, 그다음 집의 문턱까지 길을 냅니다. 종이 안 들리는 날엔 발자국 하나가 이웃을 데려오기도 해요.”']
  ]},
+ {id:'threshold',x:-6,z:0,kind:'field',name:'문턱에 새긴 길표',lines:[
+  '낮은 말뚝에 서로 다른 높이로 세 줄이 새겨져 있다. 가장 아래 줄은 집 문턱, 가운데 줄은 눈이 허리까지 찬 날의 길이다.',
+  '맨 위 줄 아래로 이런 글씨가 남아 있다. “여기부터는 앞사람의 이름을 부르지 말고, 발자국에 발을 넣어라.”'
+ ]},
  {id:'walker',x:-11,z:-8,kind:'npc',actor:'worker',name:'하제 · 눈길을 걷는 사람'},
  {id:'bell',x:10,z:-14,kind:'echo',name:'정지된 종탑'},
  {id:'footprints',x:-14,z:-24,kind:'echo',name:'끊긴 발자국'},
@@ -687,6 +691,10 @@ const LATE_PLANETS={
  {id:'technician',x:9,z:-8,kind:'npc',actor:'worker',name:'서린 · 통신환 정비사',topics:[
   ['통신환이 따로 도는 이유를 묻는다','“행성마다 회신이 돌아오는 시간이 달라요. 세 환을 맞춰 돌리면 가장 느린 곳은 말을 시작할 기회조차 놓칩니다.”'],
   ['원탁의 쓰임을 묻는다','“옛 정비 장부에는 행성별로 빈 의자가 하나씩 있었어요. 언제든 누가 돌아와 앉으라는 뜻이었죠. 어느 날부터 모든 회선이 가운데 의자 하나로 연결됐고요.”']
+ ]},
+ {id:'latency',x:7,z:-13,kind:'field',name:'통신환 정비표',lines:[
+  '세 회선의 응답 시간이 한 줄씩 적혀 있다. 가장 늦는 회선 옆에는 서린의 글씨가 남아 있다. “고장 아님. 기다릴 것.”',
+  '나중에 찍힌 도장은 모든 회선을 같은 시간으로 맞추라고 지시한다. 누군가는 그 밑의 ‘누락’ 칸을 ‘수신 대기’로 고쳐 두었다.'
  ]},
  {id:'garden',x:-13,z:-7,kind:'relay',name:'유온 응답대'},
  {id:'sea',x:13,z:-17,kind:'relay',name:'쇄해 응답대'},
@@ -724,7 +732,7 @@ const NAME_ACCEPTANCE=['루미: “그 이름으로 불러도 돼요? 기록 속
 
 const LATE_KEYS={mumyeong:'recommand-mumyeong-v1',hwanseong:'recommand-hwanseong-v1'};
 const boolArray=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>typeof x==='boolean');
-function newLateState(planet){if(!LATE_KEYS[planet])throw Error('알 수 없는 행성입니다.');return{format:'RECOMMAND-LATE',v:1,planet,arrived:false,nameRevealed:false,nameAccepted:false,heard:[],compared:[false,false,false],chime:false,asked:false,relays:[false,false,false],invited:[false,false,false],tomorrow:false,lumi:false,boss:false,ending:null,player:{x:0,z:10,hp:100},...(planet==='hwanseong'?{finalSignals:[false,false,false]}:{})};}
+function newLateState(planet){if(!LATE_KEYS[planet])throw Error('알 수 없는 행성입니다.');return{format:'RECOMMAND-LATE',v:1,planet,arrived:false,fieldNoteRead:false,nameRevealed:false,nameAccepted:false,heard:[],compared:[false,false,false],chime:false,asked:false,relays:[false,false,false],invited:[false,false,false],tomorrow:false,lumi:false,boss:false,ending:null,player:{x:0,z:10,hp:100},...(planet==='hwanseong'?{finalSignals:[false,false,false]}:{})};}
 function decodeLate(raw,planet){
  const s=typeof raw==='string'?JSON.parse(raw):raw;
  if(!s||s.format!=='RECOMMAND-LATE'||s.v!==1||s.planet!==planet||!LATE_KEYS[planet])throw Error('이 행성의 진행 파일이 아닙니다.');
@@ -740,7 +748,8 @@ function decodeLate(raw,planet){
  if(!s.arrived&&(s.heard.length||s.compared.some(Boolean)||s.relays.some(Boolean)||s.boss))throw Error('도착 이전의 기록이 섞여 있습니다.');
  for(const key of['nameRevealed','nameAccepted'])if(s[key]!==undefined&&typeof s[key]!=='boolean')throw Error('이름의 기록이 손상되었습니다.');
  if(s.nameRevealed&&(planet!=='mumyeong'||!s.compared.every(Boolean))||s.nameAccepted&&(!s.nameRevealed||!s.boss))throw Error('이름을 알게 된 순서가 맞지 않습니다.');
- const record={...s,nameRevealed:s.nameRevealed??false,nameAccepted:s.nameAccepted??false};
+ if(s.fieldNoteRead!==undefined&&typeof s.fieldNoteRead!=='boolean'||s.fieldNoteRead&&!s.arrived)throw Error('현장 기록이 손상되었습니다.');
+ const record={...s,fieldNoteRead:s.fieldNoteRead??false,nameRevealed:s.nameRevealed??false,nameAccepted:s.nameAccepted??false};
  if(planet==='hwanseong'){
   const signals=s.finalSignals===undefined?Array(3).fill(!!s.ending):s.finalSignals;
   if(!boolArray(signals,3)||!s.boss&&signals.some(Boolean)||s.ending&&!signals.every(Boolean))throw Error('환성의 마지막 수신 기록이 일치하지 않습니다.');
@@ -936,6 +945,9 @@ function lateInteract(){
  const secret=lateSecret();if(secret){lateInteractSecret(secret);return;}
  const o=lateNearest();if(!o)return;
  if(o.kind==='portal'){lateTravelMenu();return;}
+ if(o.kind==='field'){
+  lateTalk(o.name,o.lines,()=>{lateState.fieldNoteRead=true;},null,'현장 기록');return;
+ }
  if(o.topics){
   const topics=o.topics.map(([label,...lines])=>({label,action:()=>lateTalk(o.name,lines)}));
   topics.push({label:'다음에 다시 이야기한다',action:()=>{}});
@@ -1207,7 +1219,7 @@ function stationPath(minX,maxX,minZ,maxZ){
 if(isSnow){
  latePath(0,-13,4.5,59);
  for(const o of lateConfig.objects){
-  if(o.kind==='secret'||o.kind==='portal'||o.topics)continue;
+  if(o.kind==='secret'||o.kind==='portal'||o.kind==='field'||o.topics)continue;
   latePath(o.x/2,o.z,Math.abs(o.x)+4,2.6);
  }
 }else{
@@ -1215,7 +1227,7 @@ if(isSnow){
  stationPath(-halfWidth,halfWidth,-45.5,16.5);
  // At each junction, the main corridor owns the panels between its edges.
  for(const {x,z,kind,topics} of lateConfig.objects){
-  if(x===0||kind==='secret'||kind==='portal'||topics)continue;
+  if(x===0||kind==='secret'||kind==='portal'||kind==='field'||topics)continue;
   const [left,right]=x<0?[x-2,-halfWidth]:[halfWidth,x+2];
   stationPath(left,right,z-1.3,z+1.3);
  }
@@ -1353,6 +1365,21 @@ if(isSnow){
   for(let k=0;k<3;k++)lateArchitecture.ring(relay.x,.105,relay.z,2.9,[.88,.72,.49],10,.13,k*2.094,k*2.094+1.15);
  }
 }
+const lateFieldNote=lateConfig.objects.find(o=>o.kind==='field');
+{
+ const {x,z}=lateFieldNote;
+ if(isSnow){
+  lateArchitecture.cone(x,-.18,z,.21,1.47,[.35,.27,.22],4,.16);
+  for(const y of [.22,.56,.96])lateArchitecture.cone(x,y,z,.185,.06,[.89,.78,.54],4,.182);
+ }else{
+  lateArchitecture.cone(x,0,z,.38,.65,[.35,.37,.51],6,.24);
+  lateArchitecture.quad([x-.57,.63,z+.22],[x+.57,.63,z+.22],[x+.57,.98,z-.21],[x-.57,.98,z-.21],[.39,.49,.62]);
+  for(const [i,color]of orbitSignalColors.entries()){
+   const px=x-.34+i*.30;
+   lateArchitecture.quad([px,.69,z+.17],[px+.075,.69,z+.17],[px+.075,.94,z-.15],[px,.94,z-.15],color);
+  }
+ }
+}
 const lateBackdropMesh=isSnow?null:lateRenderer.upload(lateBackdrop),lateTerrainMesh=lateRenderer.upload(lateTerrain),lateArchitectureMesh=lateRenderer.upload(lateArchitecture);
 const lateFallback=lateRenderer.texture('late-fallback-actor',c=>{
  c.fillStyle='#20304066';c.beginPath();c.ellipse(64,119,27,6,0,0,Math.PI*2);c.fill();c.fillStyle=isSnow?'#536c89':'#76608e';c.beginPath();c.moveTo(43,45);c.lineTo(85,45);c.lineTo(96,111);c.lineTo(32,111);c.fill();c.fillStyle='#e0cfb5';c.beginPath();c.ellipse(64,29,18,23,0,0,Math.PI*2);c.fill();c.fillStyle='#25354a';c.fillRect(43,5,42,16);
@@ -1418,7 +1445,7 @@ function lateGroundDetails(){
   if(o.kind==='npc')lateRenderer.sprite(lateArt.actor(o.actor,lateFallback),o.x,0,o.z,1.85,2.6);
   if(o.kind==='secret'||o.kind==='portal'&&!lateState.ending)continue;
   const label=lateLabelTextures.get(o.id);
-  if(label&&distance(o,latePlayer)<17)lateRenderer.sprite(label,o.x,o.kind==='gate'?6.9:o.kind==='npc'?3.4:2.7,o.z,6.8,1.0);
+  if(label&&distance(o,latePlayer)<17)lateRenderer.sprite(label,o.x,o.kind==='gate'?6.9:o.kind==='npc'?3.4:o.kind==='field'?1.65:2.7,o.z,6.8,1.0);
  }
 }
 function lateArenaDraw(){
@@ -1492,6 +1519,7 @@ function lateOpenJournal(){
  if(isSnow&&lateState.nameAccepted)entries.push({title:'당신을 부르는 말',lines:NAME_ACCEPTANCE});
  if(lateState.chime)entries.push({title:'누구도 부르지 않은 이름',lines:[lateState.asked?'“나를 알아보지 못해도 괜찮아. 오늘의 대답부터 기억해 줄래?”':'작은 종에 이름 대신 돌아왔다는 소리를 남겼다.']});
  if(lateState.tomorrow)entries.push({title:'내일을 위한 빈 의자',lines:['루미: “오늘은 여기 남고 싶어요. 내일은 또 물어봐 줘요.”']});
+ if(lateState.fieldNoteRead)entries.push({title:lateFieldNote.name,lines:lateFieldNote.lines});
  if(!entries.length)entries.push({title:'첫 발자국',lines:['아직 직접 들은 증언이 없다. 사람에게 말을 걸고 남아 있는 장면을 조사하자.']});
  for(const e of entries){const card=document.createElement('article');card.className='journal-entry';const title=document.createElement('h3'),p=document.createElement('p');title.textContent=e.title;p.textContent=e.lines.join('\n\n');card.append(title,p);box.append(card);}
  lateEl('lateJournal').hidden=false;lateEl('closeLateJournal').focus();
