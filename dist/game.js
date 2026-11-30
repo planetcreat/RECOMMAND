@@ -23,6 +23,7 @@ const player={x:0,z:7,hp:100,xp:0,face:{x:0,z:-1},attack:0,dash:0,skill:0,inv:0,
 const playerMotion=new MotionPresenter(player),playerMotor=new CharacterMotor();
 const npc={x:3,z:0},portal={x:0,z:11},fracture={x:9,z:-5};
 const gardener={x:-7,z:-5,kind:'gardener',name:'세아 · 정원지기'};
+const gardenLedger={x:-12,z:-5,kind:'field',name:'물 나눔 장부'};
 const seals=[{x:-19,z:-20,name:'뿌리의 제단'},{x:22,z:-33,name:'바람의 제단'},{x:-14,z:-55,name:'기억의 제단'}];
 const memories=[{x:22,z:-9,name:'쓰러진 기록석',text:'[이전 명령: 생태계 보존을 위해 거주민 접근을 차단한다.]\n차가운 문장 아래, 누군가 같은 필체로 덧붙였다.\n“보호와 감금은 무엇이 다른가?”'},{x:-32,z:-41,name:'낡은 관측기',text:'장치가 당신의 손에 반응한다.\n[명령권자 생체 서명 일치. 재명령 대기.]\n당신은 손을 뗀다. 처음 보는 장치인데, 사용법을 알고 있었다.'}];
 let state={quest:0,seals:[false,false,false],memories:[false,false],bond:false,fracture:false,boss:false,complete:false,ending:null,sidequest:0,echoes:[false,false],intel:false,surveyRecord:false,anomaly:false},started=false,paused=false,study=false,dialog=null,curve=.012,debug=false,grid=false,mapBig=false,time=0,toastTime=0,lastSave=0;
@@ -64,20 +65,20 @@ function restore(){
  for(const key of [SAVE,SAVE+'.backup']){try{const raw=localStorage.getItem(key);if(!raw)continue;const data=decode(raw,enemies);applySave(data);if(key.endsWith('.backup'))toast('이전 자동 저장으로 복구했습니다.');restoreFailure='';return true;}catch(e){problems.push(e.message||'저장소 접근 불가');}}
  restoreFailure=problems.length?'기록 확인: '+problems[0]:'이 브라우저나 주소에는 저장된 기록이 없습니다.';return false;
 }
-function showDialog(name,lines,after,{record=true}={}){
- keys.clear();$('choices')?.remove();$('dialogNext').classList.remove('hidden');dialog={name,lines,index:0,after};$('speaker').textContent=name;$('dialogText').textContent=lines[0];$('dialog').classList.remove('hidden');
+function showDialog(name,lines,after,{record=true,tag='MEMORY FRAGMENT'}={}){
+ keys.clear();$('choices')?.remove();$('dialogNext').classList.remove('hidden');dialog={name,lines,index:0,after};document.getElementById('dialogTag').textContent=tag;$('speaker').textContent=name;$('dialogText').textContent=lines[0];$('dialog').classList.remove('hidden');
  if(record&&!journal.some(e=>e.name===name&&e.lines[0]===lines[0])){journal.push({name,lines:[...lines]});if(journal.length>100)journal.shift();save();}
  $('dialog').scrollTop=0;$('dialogNext').focus({preventScroll:true});
 }
 function advance(){if(!dialog||dialog.choice)return;if(++dialog.index<dialog.lines.length){$('dialogText').textContent=dialog.lines[dialog.index];$('dialog').scrollTop=0;sound(450,.035);}else{const cb=dialog.after;dialog=null;$('dialog').classList.add('hidden');cb?.();if(!dialog)$('world').focus({preventScroll:true});save();}}
-function offerSurvey(){
+function offerSurvey(){document.getElementById('dialogTag').textContent='FIELD REQUEST';
  $('dialog').classList.remove('hidden');
  dialog={choice:true,name:'기록에 없던 울림',index:0};keys.clear();$('speaker').textContent='기록에 없던 울림';$('dialogText').textContent='오래된 기록에 없던 현상을 조사한다.';$('dialogNext').classList.add('hidden');
  const box=document.createElement('div');box.id='choices';
  for(const [text,accept] of [['두 진동목을 조사한다',true],['지금은 지나간다',false]]){const b=document.createElement('button');b.textContent=text;b.onclick=()=>{box.remove();$('dialogNext').classList.remove('hidden');$('dialog').classList.add('hidden');dialog=null;keys.clear();$('world').focus();if(accept){state.sidequest=1;save();toast('선택 의뢰 · 기록에 없던 울림');}};box.append(b);}
  $('dialog').append(box);box.children[0].focus();
 }
-function finalChoice(){
+function finalChoice(){document.getElementById('dialogTag').textContent='RE:COMMAND';
  $('choices')?.remove();
  dialog={choice:true,name:'재명령',index:0};keys.clear();$('speaker').textContent='RE:COMMAND · 명령권자 확인';
  $('dialogText').textContent=canRewrite(state)?'기록석의 빈 칸과 갈라진 연결부. 루미의 대답. 따로 남아 있던 기억들이 하나의 방법으로 이어진다.':'기존의 보호 명령이 떠오른다. 공격 지시를 멈출 권한은 남아 있다.';
@@ -107,6 +108,12 @@ const roads=[[[0,11],[0,-10]],[[0,-10],[-19,-20]],[[-19,-20],[22,-33]],[[22,-33]
 function segmentDistance(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);}
 const pathDist=(x,z)=>Math.min(...roads.map(([a,b])=>segmentDistance(x,z,a,b)));
 const ground=new Geometry(),props=new Geometry(),gridGeo=new Geometry(),treeGeo=new Geometry(),portalGeo=new Geometry();
+{
+ const {x,z}=gardenLedger,y=groundY(x,z);
+ props.cone(x,y,z,.27,.64,[.34,.24,.15],6,.19);
+ props.quad([x-.48,y+.64,z+.18],[x+.48,y+.64,z+.18],[x+.42,y+.91,z-.25],[x-.42,y+.91,z-.25],[.71,.51,.29]);
+ for(const offset of [-.23,.02,.24])props.quad([x+offset,y+.668,z+.15],[x+offset+.035,y+.668,z+.15],[x+offset+.035,y+.88,z-.18],[x+offset,y+.88,z-.18],[.36,.29,.19]);
+}
 const groundStep=SOFT?5:2;
 for(let x=-95;x<95;x+=groundStep)for(let z=-95;z<95;z+=groundStep){
  const step=groundStep,p=pathDist(x+step/2,z+step/2),v=terrainRand()*.035,c=(!SOFT&&p<2.8)?[.43+v,.48+v,.32+v]:visualTerrain(x,z);
@@ -117,7 +124,7 @@ for(let x=-95;x<95;x+=groundStep)for(let z=-95;z<95;z+=groundStep){
 function shadow(g,x,z,r){g.disc(x,groundY(x,z)+.025,z,r,[.16,.29,.22]);}
 for(let i=0;i<360;i++){
  const x=rand()*166-83,z=rand()*166-83;
- if(pathDist(x,z)<4||Math.hypot(x,z)<8||distance({x,z},fracture)<2.5||distance({x,z},SCOUT)<3||distance({x,z},gardener)<3||distance({x,z},OLD_SURVEY)<2.5||ECHO_SITES.some(e=>distance({x,z},e)<3)||seals.some(s=>distance({x,z},s)<6)||distance({x,z},{x:13,z:-69})<8||memories.some(s=>distance({x,z},s)<3))continue;
+ if(pathDist(x,z)<4||Math.hypot(x,z)<8||distance({x,z},fracture)<2.5||distance({x,z},SCOUT)<3||distance({x,z},gardener)<3||distance({x,z},gardenLedger)<2.5||distance({x,z},OLD_SURVEY)<2.5||ECHO_SITES.some(e=>distance({x,z},e)<3)||seals.some(s=>distance({x,z},s)<6)||distance({x,z},{x:13,z:-69})<8||memories.some(s=>distance({x,z},s)<3))continue;
  const h=3+rand()*3,r=1+rand()*.9;obstacles.push({x,z,r:.6});shadow(props,x+.6,z+.5,r*1.1);
  treeGeo.cone(x,groundY(x,z),z,.24,h*.45,[.28,.28,.19],6,.17);
  const col=rand()>.3?[.18,.35,.28]:[.33,.44,.28];
@@ -133,7 +140,7 @@ props.disc(0,.08,11,3,[.35,.43,.36]);props.ring(0,.1,11,2.7,[.74,.73,.48],64,.12
 for(const x of[-2.6,2.6]){portalGeo.cone(x,.15,11,.5,3.5,[.38,.47,.4],6,.35);portalGeo.cone(x,3.65,11,.48,.8,[.66,.75,.51],6);obstacles.push({x,z:11,r:.5});}
 props.cone(OLD_SURVEY.x,groundY(OLD_SURVEY.x,OLD_SURVEY.z),OLD_SURVEY.z,.9,.4,[.4,.47,.39],6,.8);obstacles.push({...OLD_SURVEY,r:.7});
 const roadGeo=buildGardenRoad(new Geometry(),roads,{height:groundY,terrain:visualTerrain,soft:SOFT});const roadMesh=R.upload(roadGeo);
-const gardenLamps=decorateGarden(props,{height:groundY,pathDistance:pathDist,routes:roads,landmarks:[npc,portal,fracture,gardener,SCOUT,OLD_SURVEY,...ECHO_SITES,...memories,...seals.map(p=>({...p,clearance:8})),{x:13,z:-69,clearance:9}],obstacles,soft:SOFT});
+const gardenLamps=decorateGarden(props,{height:groundY,pathDistance:pathDist,routes:roads,landmarks:[npc,portal,fracture,gardener,gardenLedger,SCOUT,OLD_SURVEY,...ECHO_SITES,...memories,...seals.map(p=>({...p,clearance:8})),{x:13,z:-69,clearance:9}],obstacles,soft:SOFT});
 const worldMesh=R.upload(ground),propMesh=R.upload(props),gridMesh=R.upload(gridGeo),treeMesh=R.upload(treeGeo),portalMesh=R.upload(portalGeo);
 // A quiet environmental clue: no marker, no label, no objective counter.
 const brokenGeo=new Geometry();brokenGeo.cone(fracture.x,groundY(fracture.x,fracture.z),fracture.z,.62,.9,[.37,.45,.39],5,.4);
@@ -174,7 +181,7 @@ const slimeTextures=Array.from({length:3},(_,i)=>[sprite('slime',i,0),sprite('sl
 function label(text,color='#e8e5bd'){return R.texture('label'+text,(c,w,h)=>{c.font='36px '+UI_CANVAS_FONT;c.textAlign='center';c.shadowColor='#0b2529';c.shadowBlur=5;c.fillStyle=color;c.strokeStyle='#142629';c.lineWidth=5;c.lineJoin='round';c.strokeText(text,w/2,41,480);c.fillText(text,w/2,41,480);},512,64);}
 let labels={echoes:[],seals:[],memories:[]};
 whenUiFontReady(()=>{
- labels={remains:label('수호자의 기억'),scout:label(SCOUT.name),gardener:label(gardener.name),survey:label(OLD_SURVEY.name),echoes:ECHO_SITES.map(e=>label(e.name)),npc:label('루미 · 기록자'),portal:label('별의 관문'),boss:label(BOSS.name,'#f0d39b'),seals:seals.map(s=>label(s.name)),memories:memories.map(s=>label(s.name))};
+ labels={remains:label('수호자의 기억'),scout:label(SCOUT.name),gardener:label(gardener.name),ledger:label(gardenLedger.name),survey:label(OLD_SURVEY.name),echoes:ECHO_SITES.map(e=>label(e.name)),npc:label('루미 · 기록자'),portal:label('별의 관문'),boss:label(BOSS.name,'#f0d39b'),seals:seals.map(s=>label(s.name)),memories:memories.map(s=>label(s.name))};
 });
 function drawLabel(texture,x,y,z,width,height){if(texture&&Math.hypot(x-player.x,z-player.z)<24)R.sprite(texture,x,y,z,width*1.2,height*1.4);}
 const enemies=[];
@@ -190,7 +197,7 @@ function action(name){
  if(name==='dash'&&player.dash<=0){player.dash=1.6;player.dashTime=.2;player.inv=Math.max(player.inv,.25);sound(300,.12,'sine');}
  if(name==='skill'&&player.skill<=0){player.skill=5;effects.push({kind:'wave',x:player.x,z:player.z,life:.75,max:.75});for(const e of enemies)if(e.hp>0&&(e!==boss||state.seals.every(Boolean))&&distance(player,e)<=6)damageEnemy(e,36);sound(750,.4,'sine');}
 }
-function nearest(){const all=[gardener,{...npc,kind:'npc',name:'루미'},{...SCOUT,kind:'scout',name:SCOUT.name},{...OLD_SURVEY,kind:'survey',name:OLD_SURVEY.name},...ECHO_SITES.map((s,i)=>({...s,kind:'echo',i})),{...portal,kind:'portal',name:'별의 관문'},...seals.map((s,i)=>({...s,kind:'seal',i})),...memories.map((s,i)=>({...s,kind:'memory',i})),{x:boss.x,z:boss.z,kind:'boss',name:'수호자의 기억'}];if(distance(player,fracture)<1.3)all.push({...fracture,kind:'fracture',name:'갈라진 연결부'});return all.sort((a,b)=>distance(player,a)-distance(player,b)).find(o=>distance(player,o)<3.8);}
+function nearest(){const all=[gardener,gardenLedger,{...npc,kind:'npc',name:'루미'},{...SCOUT,kind:'scout',name:SCOUT.name},{...OLD_SURVEY,kind:'survey',name:OLD_SURVEY.name},...ECHO_SITES.map((s,i)=>({...s,kind:'echo',i})),{...portal,kind:'portal',name:'별의 관문'},...seals.map((s,i)=>({...s,kind:'seal',i})),...memories.map((s,i)=>({...s,kind:'memory',i})),{x:boss.x,z:boss.z,kind:'boss',name:'수호자의 기억'}];if(distance(player,fracture)<1.3)all.push({...fracture,kind:'fracture',name:'갈라진 연결부'});return all.sort((a,b)=>distance(player,a)-distance(player,b)).find(o=>distance(player,o)<3.8);}
 function interact(){
  if(!started||paused||study||contextLost)return;if(dialog){advance();return;}const o=nearest();if(!o)return;
  if(o.kind==='npc'){
@@ -203,7 +210,10 @@ function interact(){
   const lines=state.complete
    ?['“보호 장치가 조용해지니 꽃을 심을 자리를 다시 고를 수 있겠네요. 물길부터 이웃들과 살펴볼래요.”']
    :['세아는 흙에 손가락을 대 본다. “유온에서는 뿌리에 물이 닿았는지 잎을 만져 알아봐요. 제단은 한때 뿌리와 저장고 사이의 물을 나눴어요.”','“숲에 갈 수 없게 되고 나서는 물이 남는 곳도, 마르는 곳도 직접 볼 수 없었죠. 그래서 요즘은 집 앞 화분으로 계절을 짐작해요.”'];
-  showDialog(o.name,lines);return;
+  showDialog(o.name,lines,undefined,{tag:'주민과의 대화'});return;
+ }
+ if(o.kind==='field'){
+  showDialog(o.name,['나무판 가장자리에 말라붙은 붉은 흙이 묻어 있다. “첫 그릇은 모종에, 둘째는 남쪽 뿌리에.”','어느 날부터 물의 양을 적는 칸이 비었다. 대신 세아의 글씨로 “잎이 펴졌는지 보고 내일 다시 정한다”가 남아 있다.'],undefined,{tag:'현장 기록'});return;
  }
  if(o.kind==='scout'){
  if(!state.sidequest){
@@ -331,7 +341,7 @@ function updateHUD(){
  $('questTitle').textContent=state.complete?(state.ending==='rewrite'?'함께 쓰는 명령':'유온의 조용한 밤'):state.boss?'수호자의 기억':count===3?'오래된 명령의 수호자':state.quest?'세 제단의 빛':'숲의 신호를 따라서';
  $('questText').textContent=state.complete?'귀환의 관문에서 다음 별의 신호를 확인하세요.':state.boss?'쓰러진 수호자에게 다가가 E로 조사하세요.':count===3?'북쪽의 수호자를 진정시키세요. 붉은 원을 피하세요.':state.quest?'길을 따라 제단을 찾아 주변의 적을 물리친 뒤 E로 정화하세요. ('+count+'/3)':'기록자 루미에게 다가가 E로 대화하세요.';
  [...$('sealProgress').children].forEach((e,i)=>e.classList.toggle('done',state.seals[i]));
- const o=nearest();$('interact').style.display=o&&(o.kind!=='fracture'||state.fracture)?'block':'none';$('interact').textContent=o?'E · '+o.name+' '+(['npc','scout'].includes(o.kind)?'대화':'조사'):'';
+ const o=nearest();$('interact').style.display=o&&(o.kind!=='fracture'||state.fracture)?'block':'none';$('interact').textContent=o?'E · '+o.name+' '+(['npc','scout','gardener'].includes(o.kind)?'대화':'조사'):'';
  $('location').textContent=player.z<-58?'명령의 잔해':player.z<-28?'잊힌 관측림':player.z<-10?'뒤틀린 뿌리길':'귀환의 정원';
 }
 function draw(alpha=1,dt=1/60){
@@ -355,6 +365,7 @@ function draw(alpha=1,dt=1/60){
  for(const lamp of gardenLamps)if(visible(lamp))R.sprite(glowTex,lamp.x,lamp.y-.5,lamp.z,1.1,1.1,.35+Math.sin(time*2+lamp.x)*.05);
  if(state.memories.every(Boolean)&&Math.sin(time*.8)>.98)R.sprite(glowTex,fracture.x,.87,fracture.z,.15,.15,.35);
  const draws=[];
+ if(visible(gardenLedger))draws.push(()=>drawLabel(labels.ledger,gardenLedger.x,1.55,gardenLedger.z,4.8,.58));
  if(visible(gardener))draws.push(()=>{R.sprite(worldArt.actor('worker',scoutTex),gardener.x,groundY(gardener.x,gardener.z),gardener.z,1.85,2.5);drawLabel(labels.gardener,gardener.x,3.1,gardener.z,5.5,.65);});
  draws.push(()=>R.sprite(worldArt.actor('scout',scoutTex),SCOUT.x,groundY(SCOUT.x,SCOUT.z),SCOUT.z,1.9,2.5));draws.push(()=>drawLabel(labels.scout,SCOUT.x,3.1,SCOUT.z,5.5,.65));
  if(distance(player,OLD_SURVEY)<7)draws.push(()=>drawLabel(labels.survey,OLD_SURVEY.x,1.3,OLD_SURVEY.z,4.5,.55));

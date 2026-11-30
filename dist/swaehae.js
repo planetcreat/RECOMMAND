@@ -41,7 +41,9 @@ function seaSaveNotice(){
 function seaTalk(title,lines,after){seaKeys.clear();seaDialog={title,lines,index:0,after};el('chapterSpeaker').textContent=title;el('chapterText').textContent=lines[0];el('chapterDialog').classList.remove('hidden');el('chapterDialog').scrollTop=0;el('chapterNext').focus({preventScroll:true});}
 function seaAdvance(){if(!seaDialog)return;if(++seaDialog.index<seaDialog.lines.length){el('chapterText').textContent=seaDialog.lines[seaDialog.index];el('chapterDialog').scrollTop=0;return;}const cb=seaDialog.after;seaDialog=null;el('chapterDialog').classList.add('hidden');cb?.();saveSea();if(!seaDialog)el('chapterWorld').focus();}
 const dockWorker={x:8,z:11,kind:'dockworker',name:'해온 · 부두 정비공'};
-const seaObjects=[dockWorker,{x:4,z:3,kind:'naru',name:'나루 · 제방지기'},{x:-6,z:9,kind:'child',name:'도하 · 작은 배의 주인'},{x:-12,z:-4,kind:'gate',index:0,name:'서쪽 저류 수문'},{x:12,z:-15,kind:'gate',index:1,name:'동쪽 배수 수문'},{x:0,z:-14,kind:'gauge',name:'중앙 수압계'},{x:0,z:-32,kind:'foregate',name:'문지기의 수문'},{x:-8.5,z:-12,kind:'return',name:'오래된 되돌림 수로'},{x:-4.7,z:13,kind:'launch',name:'작은 배의 선착장'}];
+const dockLog={x:11.4,z:9,kind:'docklog',name:'부두 등불 교대표'};
+const dockLogLines=['판자를 긁어 색 대신 홈을 새겼다. “안개가 두꺼운 날엔 색을 못 보니, 줄을 잡은 사람이 홈을 만져 확인한다.”','출항 명단이 비어 있는 날에도 등불 교대는 적혀 있다. 해온은 “돌아올 사람이 없는지 어떻게 알아요?”라고 덧붙였다.'];
+const seaObjects=[dockWorker,dockLog,{x:4,z:3,kind:'naru',name:'나루 · 제방지기'},{x:-6,z:9,kind:'child',name:'도하 · 작은 배의 주인'},{x:-12,z:-4,kind:'gate',index:0,name:'서쪽 저류 수문'},{x:12,z:-15,kind:'gate',index:1,name:'동쪽 배수 수문'},{x:0,z:-14,kind:'gauge',name:'중앙 수압계'},{x:0,z:-32,kind:'foregate',name:'문지기의 수문'},{x:-8.5,z:-12,kind:'return',name:'오래된 되돌림 수로'},{x:-4.7,z:13,kind:'launch',name:'작은 배의 선착장'}];
 function seaVisible(o){return o.kind==='return'?(seaState.boat.stage!=='unknown'||seaState.boat.met&&tideIntel(seaState)&&tideState(seaState.gates)==='draining'):o.kind==='launch'?['repaired','sailing','returned','complete'].includes(seaState.boat.stage):true;}
 function seaNearest(){return seaObjects.filter(o=>seaVisible(o)&&distance(o,seaPlayer)<3.7).sort((a,b)=>distance(a,seaPlayer)-distance(b,seaPlayer))[0];}
 function seaInteract(){if(seaPaused)return;if(seaDialog){seaAdvance();return;}
@@ -51,6 +53,7 @@ function seaInteract(){if(seaPaused)return;if(seaDialog){seaAdvance();return;}
   if(distance(seaPlayer,BELROK.entry)<4){seaArena=false;seaPlayer.x=0;seaPlayer.z=-29;seaEffects.length=0;}return;
  }
  const o=seaNearest();if(!o)return;
+ if(o.kind==='docklog'){seaTalk(o.name,dockLogLines,()=>{seaState.dockLogRead=true;});return;}
  if(o.kind==='dockworker'){
   seaTalk(o.name,seaState.boss.rewritten
    ?['“오래 묶어 둔 밧줄부터 바꿔야죠. 떠날 배와 기다릴 배를 구분하는 건, 오늘부터 우리 일이에요.”']
@@ -85,6 +88,15 @@ function seaInteract(){if(seaPaused)return;if(seaDialog){seaAdvance();return;}
  }
 }
 const seaBed=new Geometry(),seaGround=new Geometry(),seaProps=new Geometry(),seaBase=new Geometry();
+{
+ const {x,z}=dockLog;
+ for(const side of [-1,1])seaBase.cone(x+side*.37,0,z,.075,1.42,[.36,.24,.15],5,.055);
+ seaBase.quad([x-.56,.84,z+.08],[x+.56,.84,z+.08],[x+.5,1.36,z+.08],[x-.52,1.36,z+.08],[.53,.36,.22]);
+ for(const [i,color] of [[0,[.75,.59,.29]],[1,[.52,.72,.62]],[2,[.74,.48,.39]]]){
+  const top=1.23-i*.13;
+  seaBase.quad([x-.35,top,z+.09],[x+.32,top,z+.09],[x+.32,top-.045,z+.09],[x-.35,top-.045,z+.09],color);
+ }
+}
 // Draw the submerged bed below the land even when the CPU sorts large triangles by centroid.
 seaBed.softwareLayer=-1;
 // Build the headland in cross sections. The outer strips follow the same coast as
@@ -283,7 +295,7 @@ function seaDraw(alpha=1,dt=1/60){seaVisual=seaMotion.sample(seaPlayer,alpha,dt,
  for(const {hull,z,water} of harborBerths)seaArt.drawProp('boat',hull,water+.06*Math.sin(seaClock*1.15+z),z,7);for(const [x,z]of[[-11,3],[10,7],[-12,-24],[10,-26]]){seaArt.drawProp('stall',x,0,z,4.5);seaArt.drawProp('cargo',x+2.8,0,z+1,2);}
  for(const side of[-1,1])for(let z=-39;z<14;z+=7)seaArt.drawProp('lamp',side*17,0,z,3.7);for(const o of seaObjects){if(o.kind==='gate')seaArt.drawProp('sluice',o.x,0,o.z,3.2);if(o.kind==='gauge')seaArt.drawProp('gauge',o.x,0,o.z,2.9);}
  for(let i=0;i<16;i++)for(const side of[-1,1])seaArt.drawProp(i%3?'shrub':'rock',side*(14.7+Math.sin(i)*.5),0,-39+i*3.3,1.8);seaArt.drawProp('arch',0,0,-32,5.5);
- seaObjects.forEach((o,i)=>{if(seaLabels[i]&&seaVisible(o)&&distance(o,seaPlayer)<23)seaRenderer.sprite(seaLabels[i],o.x,o.kind==='gate'?3:3.2,o.z,6.6,.94);});for(const side of[-1,1])for(let z=-39;z<14;z+=7)seaRenderer.sprite(seaGlow,side*17,2.2,z,1.6,1.6,.5);seaRenderer.finish();
+ seaObjects.forEach((o,i)=>{if(seaLabels[i]&&seaVisible(o)&&distance(o,seaPlayer)<23)seaRenderer.sprite(seaLabels[i],o.x,o.kind==='docklog'?1.75:o.kind==='gate'?3:3.2,o.z,6.6,.94);});for(const side of[-1,1])for(let z=-39;z<14;z+=7)seaRenderer.sprite(seaGlow,side*17,2.2,z,1.6,1.6,.5);seaRenderer.finish();
  const nearest=seaNearest();el('chapterPrompt').textContent=nearest&&!seaDialog?'E · '+nearest.name:'';el('tideStatus').textContent=tideDescription(seaState.gates);const notice=el('chapterSaveNotice'),saveMessage=seaSaveNotice();if(notice.textContent!==saveMessage)notice.textContent=saveMessage;el('chapterRecord').textContent='수압 관측 '+seaState.observations.filter(Boolean).length+' / 3'+(tideIntel(seaState)?' · 역류 원리 발견':'')+(seaSaveFailed?' · 저장 불가':'');el('chapterObjective').textContent=seaState.boss.rewritten?'쇄해 1막 완료 · 돌아올 길을 지켜라.':seaState.boss.defeated?'문지기의 수문에서 남은 명령을 다시 쓰세요.':seaState.foregate?'북쪽 수문을 조사해 벨로크에 도전하세요.':!seaState.introduced?'제방지기 나루와 대화하세요.':status==='circulation'?'내려간 보행교를 건너 북쪽 수문을 조사하세요.':'두 수문의 흐름을 바꾸고 수압계를 관측하세요.';
  el('boatQuest').classList.toggle('hidden',!b.met);el('boatTitle').textContent=b.stage==='unknown'?'도하의 작은 부탁':b.stage==='complete'?'돌아오는 배 · 완료':'히든 퀘스트 · 돌아오는 배';el('boatHint').textContent=boatHint(seaState);el('boatProgress').textContent=b.stage==='sailing'?Math.floor(b.elapsed/14*100)+'%':b.stage==='complete'?'획득: 물길의 기억':'';
 }
@@ -315,7 +327,8 @@ function seaBlur(){
 el('chapterJournal').onclick=()=>{if(seaDialog||seaPaused||seaArena)return;const s=seaState,b=s.boat;seaTalk('쇄해 · 발견 기록',[
  '수압 관측 '+s.observations.filter(Boolean).length+' / 3\n'+s.observations.map((v,i)=>(v?'● ':'○ ')+['저류: 들어오는 물의 압력','배수: 되돌림 표식','순환: 물이 돌아오는 경로'][i]).join('\n'),
  b.met?(b.stage==='unknown'?'도하의 작은 부탁':'돌아오는 배')+'\n'+boatHint(s):'아직 주민들의 작은 부탁을 기록하지 않았다.',
- b.stage==='complete'?'물길의 기억\n'+BELROK_CLUE:'획득한 물길의 기억이 없다.'
+ b.stage==='complete'?'물길의 기억\n'+BELROK_CLUE:'획득한 물길의 기억이 없다.',
+ ...(s.dockLogRead?[dockLog.name+'\n\n'+dockLogLines.join('\n\n')]:[])
 ]);};
 el('seaSlash').onpointerdown=e=>{e.preventDefault();seaAttack('slash');};el('seaWave').onclick=()=>seaAttack('wave');el('seaDash').onclick=()=>{if(seaArena&&!seaDialog&&!seaPaused)dashBelrok(seaBoss);};
 el('seaPractice').onclick=()=>{if(!seaState.boss.defeated||seaArena||seaDialog||seaPaused)return;seaArena=true;seaEffects.length=0;seaKeys.clear();startBelrok(seaBoss,seaPlayer);seaPlayer.face={x:0,z:-1};};

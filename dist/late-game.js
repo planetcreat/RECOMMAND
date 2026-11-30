@@ -79,6 +79,9 @@ function lateInteract(){
  const secret=lateSecret();if(secret){lateInteractSecret(secret);return;}
  const o=lateNearest();if(!o)return;
  if(o.kind==='portal'){lateTravelMenu();return;}
+ if(o.kind==='field'){
+  lateTalk(o.name,o.lines,()=>{lateState.fieldNoteRead=true;},null,'현장 기록');return;
+ }
  if(o.topics){
   const topics=o.topics.map(([label,...lines])=>({label,action:()=>lateTalk(o.name,lines)}));
   topics.push({label:'다음에 다시 이야기한다',action:()=>{}});
@@ -350,7 +353,7 @@ function stationPath(minX,maxX,minZ,maxZ){
 if(isSnow){
  latePath(0,-13,4.5,59);
  for(const o of lateConfig.objects){
-  if(o.kind==='secret'||o.kind==='portal'||o.topics)continue;
+  if(o.kind==='secret'||o.kind==='portal'||o.kind==='field'||o.topics)continue;
   latePath(o.x/2,o.z,Math.abs(o.x)+4,2.6);
  }
 }else{
@@ -358,7 +361,7 @@ if(isSnow){
  stationPath(-halfWidth,halfWidth,-45.5,16.5);
  // At each junction, the main corridor owns the panels between its edges.
  for(const {x,z,kind,topics} of lateConfig.objects){
-  if(x===0||kind==='secret'||kind==='portal'||topics)continue;
+  if(x===0||kind==='secret'||kind==='portal'||kind==='field'||topics)continue;
   const [left,right]=x<0?[x-2,-halfWidth]:[halfWidth,x+2];
   stationPath(left,right,z-1.3,z+1.3);
  }
@@ -496,6 +499,21 @@ if(isSnow){
   for(let k=0;k<3;k++)lateArchitecture.ring(relay.x,.105,relay.z,2.9,[.88,.72,.49],10,.13,k*2.094,k*2.094+1.15);
  }
 }
+const lateFieldNote=lateConfig.objects.find(o=>o.kind==='field');
+{
+ const {x,z}=lateFieldNote;
+ if(isSnow){
+  lateArchitecture.cone(x,-.18,z,.21,1.47,[.35,.27,.22],4,.16);
+  for(const y of [.22,.56,.96])lateArchitecture.cone(x,y,z,.185,.06,[.89,.78,.54],4,.182);
+ }else{
+  lateArchitecture.cone(x,0,z,.38,.65,[.35,.37,.51],6,.24);
+  lateArchitecture.quad([x-.57,.63,z+.22],[x+.57,.63,z+.22],[x+.57,.98,z-.21],[x-.57,.98,z-.21],[.39,.49,.62]);
+  for(const [i,color]of orbitSignalColors.entries()){
+   const px=x-.34+i*.30;
+   lateArchitecture.quad([px,.69,z+.17],[px+.075,.69,z+.17],[px+.075,.94,z-.15],[px,.94,z-.15],color);
+  }
+ }
+}
 const lateBackdropMesh=isSnow?null:lateRenderer.upload(lateBackdrop),lateTerrainMesh=lateRenderer.upload(lateTerrain),lateArchitectureMesh=lateRenderer.upload(lateArchitecture);
 const lateFallback=lateRenderer.texture('late-fallback-actor',c=>{
  c.fillStyle='#20304066';c.beginPath();c.ellipse(64,119,27,6,0,0,Math.PI*2);c.fill();c.fillStyle=isSnow?'#536c89':'#76608e';c.beginPath();c.moveTo(43,45);c.lineTo(85,45);c.lineTo(96,111);c.lineTo(32,111);c.fill();c.fillStyle='#e0cfb5';c.beginPath();c.ellipse(64,29,18,23,0,0,Math.PI*2);c.fill();c.fillStyle='#25354a';c.fillRect(43,5,42,16);
@@ -561,7 +579,7 @@ function lateGroundDetails(){
   if(o.kind==='npc')lateRenderer.sprite(lateArt.actor(o.actor,lateFallback),o.x,0,o.z,1.85,2.6);
   if(o.kind==='secret'||o.kind==='portal'&&!lateState.ending)continue;
   const label=lateLabelTextures.get(o.id);
-  if(label&&distance(o,latePlayer)<17)lateRenderer.sprite(label,o.x,o.kind==='gate'?6.9:o.kind==='npc'?3.4:2.7,o.z,6.8,1.0);
+  if(label&&distance(o,latePlayer)<17)lateRenderer.sprite(label,o.x,o.kind==='gate'?6.9:o.kind==='npc'?3.4:o.kind==='field'?1.65:2.7,o.z,6.8,1.0);
  }
 }
 function lateArenaDraw(){
@@ -635,6 +653,7 @@ function lateOpenJournal(){
  if(isSnow&&lateState.nameAccepted)entries.push({title:'당신을 부르는 말',lines:NAME_ACCEPTANCE});
  if(lateState.chime)entries.push({title:'누구도 부르지 않은 이름',lines:[lateState.asked?'“나를 알아보지 못해도 괜찮아. 오늘의 대답부터 기억해 줄래?”':'작은 종에 이름 대신 돌아왔다는 소리를 남겼다.']});
  if(lateState.tomorrow)entries.push({title:'내일을 위한 빈 의자',lines:['루미: “오늘은 여기 남고 싶어요. 내일은 또 물어봐 줘요.”']});
+ if(lateState.fieldNoteRead)entries.push({title:lateFieldNote.name,lines:lateFieldNote.lines});
  if(!entries.length)entries.push({title:'첫 발자국',lines:['아직 직접 들은 증언이 없다. 사람에게 말을 걸고 남아 있는 장면을 조사하자.']});
  for(const e of entries){const card=document.createElement('article');card.className='journal-entry';const title=document.createElement('h3'),p=document.createElement('p');title.textContent=e.title;p.textContent=e.lines.join('\n\n');card.append(title,p);box.append(card);}
  lateEl('lateJournal').hidden=false;lateEl('closeLateJournal').focus();

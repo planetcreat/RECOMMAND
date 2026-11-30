@@ -37,7 +37,11 @@ test('public guidance leaves boss intelligence and puzzle recipes to discovery',
 test('Yuon resident supplies optional world context without replacing Lumi’s first objective',()=>{
  const h=boot();h.a.start();h.a.player.x=-7;h.a.player.z=-5;h.a.interact();
  assert.match(h.get('speaker').textContent,/정원지기/);
+ assert.equal(h.get('dialogTag').textContent,'주민과의 대화');
  assert.match(h.get('dialogText').textContent,/뿌리와 저장고/);
  while(h.a._dialog())h.a.advance();
  assert.equal(h.a.state().quest,0);
+ h.a.player.x=-12;h.a.player.z=-5;h.a.interact();
+ assert.equal(h.get('dialogTag').textContent,'현장 기록');
+ assert(h.a.journal().some(entry=>entry.name==='물 나눔 장부'));
 });

@@ -95,6 +95,14 @@ test('the dock worker describes daily life without completing a gate objective',
  assert.deepEqual([...game.a.state.gates],[false,false]);
 });
 
+test('the dock board remains in the journal after loading its save',()=>{
+ const game=chapterBoot({...initial(),arrival:true});game.visit(11.4,9);
+ assert.match(game.a.dialog().title,/등불 교대표/);assert.equal(game.a.state.dockLogRead,false);
+ game.close();const resumed=chapterBoot(game.a.state);
+ resumed.els.get('chapterJournal').onclick();assert(resumed.a.dialog().lines.some(line=>line.includes('안개가 두꺼운 날')));
+ assert.equal(resumed.a.state.introduced,false);
+});
+
 test('boss strategy stays behind the completed hidden quest in both arrival and NPC dialogue',()=>{
  const s={...ready(),arrival:true,gates:[true,true]};
  const normal=chapterBoot(s);normal.visit(0,-32);
