@@ -28,13 +28,25 @@ export function makeLateBossModel(planet,x,y,z,time,b={},soft=false){
   lateOrbit(g,x,y+3.65+breath,z+.3,1.63,.07,gold,time*.16,.25,soft?16:28);
   for(let i=0;i<5;i++){const a=i/5*LATE_TAU+time*.15;lateBall(g,x+Math.cos(a)*2.45,y+1.9+Math.sin(a)*.35,z+Math.sin(a)*1.1,.24,.37,.08,ice,a,6);}
  }else{
-  const dark=[.29,.22,.43],gold=[.9,.71,.44],violet=[.64,.49,.82],light=open?[.7,1,.9]:[.68,.8,1];
-  lateBall(g,x,y+2.5+breath,z,1.15,1.45,1.1,dark,time*.08,n);
-  lateBall(g,x,y+2.5+breath,z+.8,.55,.72,.38,light,0,n);
-  for(let k=0;k<3;k++)lateOrbit(g,x,y+2.6+breath,z,2.05+k*.23,.105,k===1?violet:gold,time*(.2+k*.07)*(k%2?-1:1),k*Math.PI/3+charge*.25,soft?18:32);
-  for(let i=0;i<4;i++){const a=i/4*LATE_TAU+time*.2,rr=2.35+open*.55;lateBall(g,x+Math.cos(a)*rr,y+2.6+Math.sin(a)*rr,z+.2,.35,.35,.35,i===b.cycle%4?light:gold,0,n);}
+  const dark=[.29,.22,.43],gold=[.9,.71,.44],violet=[.64,.49,.82];
+  const answerColors=[[.62,.88,.66],[.46,.82,.95],[.83,.79,.98]];
+  const settling=b.phase==='won'?Math.min(1,(b.time||0)/1.45):0;
+  const rest=settling*settling*(3-2*settling),bodyY=y+2.5+breath*(1-rest)-rest*.66;
+  const light=b.phase==='won'?[.90,.80,.59]:open?[.7,1,.9]:[.68,.8,1];
+  lateBall(g,x,bodyY,z,1.15,1.45,1.1,dark,time*.08,n);
+  lateBall(g,x,bodyY,z+.8,.55,.72,.38,light,0,n);
+  for(let k=0;k<3;k++){
+   const active=b.pattern==='answer'&&b.step===k,ringColor=b.phase==='won'?answerColors[k]:active?answerColors[k]:k===1?violet:gold;
+   const tilt=(k*Math.PI/3+charge*.25)*(1-rest)+Math.PI/2*rest;
+   const height=bodyY+.1+open*.15*(k-1)-rest*(.21+k*.30)+charge*(active?.32:0);
+   lateOrbit(g,x,height,z,2.05+k*.24+open*k*.15,.105,ringColor,time*(.2+k*.07)*(k%2?-1:1),tilt,soft?18:32);
+  }
+  for(let i=0;i<4;i++){
+   const a=i/4*LATE_TAU+time*.2,rr=2.35+open*.55;
+   lateBall(g,x+Math.cos(a)*rr,bodyY+.1+Math.sin(a)*rr*(1-rest),z+.2+Math.sin(a)*rr*rest,.35,.35,.35,i===b.cycle%4?light:gold,0,n);
+  }
   for(const side of[-1,1]){lateBall(g,x+side*1.35,y+.55,z,.56,.7,.6,dark,side*.2,n);lateBall(g,x+side*1.55,y+1.4,z,.34,.8,.36,gold,side*.3,n);}
-  g.cone(x,y+4.3+breath,z,.55,.8,gold,8,.12);
+  g.cone(x,bodyY+1.8,z,.55,.8,gold,8,.12);
  }
  return g;
 }
