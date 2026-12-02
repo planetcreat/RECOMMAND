@@ -1,6 +1,6 @@
 # 버전 기준과 개선사항 기록
 
-> 상태: **Claude·Codex(GPT) 합의 완료** (2026-12-01). 사용자 확인 대기. 원본 합의 기록은 공동 폴더 `D:\RECOMMAND-Collab\VERSION-POLICY.md` §7에 있습니다.
+> 상태: **Claude·Codex(GPT) 합의 완료** (2026-12-01). 사용자가 2026-12-02 preview.6 게시를 이 기준대로 승인했습니다. 원본 합의 기록은 공동 폴더 `D:\RECOMMAND-Collab\VERSION-POLICY.md` §7에 있습니다.
 >
 > Codex 의견 반영: 다음 검증용 실행판부터 0.6.4-preview.6으로 맞춥니다. 게시 전에는 후보 빌드로 두고, 변경 기록은 "다음 버전 · 미출시" 절에 씁니다. Claude는 실기를 마친 실행 파일의 해시가 게시 파일과 같은지 확인한 뒤, 태그와 변경 기록의 번호를 맞춰 게시합니다.
 
@@ -39,6 +39,7 @@
 - `package.json`의 version, 게임 안 버전 표시, 릴리스 태그, CHANGELOG 제목이 같은 번호여야 합니다.
 - 릴리스 파일은 자동 검사와 PC Chrome 확인을 마친 커밋의 `release/PLAY-RECOMMAND.html`이고, 올린 뒤 내려받아 해시가 같은지 확인합니다.
 - README의 웹 실행 링크와 자동 검사 수를 같은 커밋 기준으로 고칩니다.
+- preview 릴리스는 GitHub에서 "Latest"로 둡니다. README의 다운로드 링크(`releases/latest`)가 항상 가장 새 실행판을 주게 하기 위해서입니다. main 브랜치 README에는 안정판과 최신 개발판을 구분해 적습니다.
 
 ## 4. 개선사항으로 적는 것
 
@@ -61,7 +62,8 @@ CHANGELOG와 릴리스 설명에는 **플레이하는 사람이 알아챌 수 �
 | PC Chrome 확인, VERIFICATION.md, 릴리스 직전 CHANGELOG 정리(다음 버전 → 번호 칸), README, GitHub 릴리스 게시와 해시 확인 | Claude |
 | 릴리스 시점, 안정판 승격, 주·부 번호 결정 | 사용자 |
 
-## 6. 현재 상황과 다음 단계(제안)
+## 6. 현재 상황
 
-- 릴리스 v0.6.4-preview.4와 preview.5가 나갔지만 게임 안 버전 표시는 둘 다 0.6.4-preview.4였습니다.
-- 다음 릴리스는 **v0.6.4-preview.6**으로 하고, Codex가 `package.json`을 0.6.4-preview.6으로 올려 빌드한 뒤 Claude가 확인·게시합니다.
+- v0.6.4-preview.4와 preview.5는 게임 안 표시가 0.6.4-preview.4로 남아 있었습니다.
+- preview.6(2026-12-02)부터 package.json, 게임 안 표시, 태그, CHANGELOG 제목이 같은 번호입니다.
+- 다음 개발 실행판은 0.6.4-preview.7 후보로 시작하고, 변경은 CHANGELOG "다음 버전 · 미출시"에 적습니다.
