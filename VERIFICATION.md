@@ -4,6 +4,7 @@
 - 개발 브랜치 a9a3997: README(첫 화면 한 버튼 시작, 웹 실행 링크 98d007d, 저장·소리·검증 상태), CHANGELOG(미출시 → preview.6 절, 버전 기준의 분류 순서), docs/VERSIONING.md·AUDIO.md·DEVELOPMENT-PLAN.md를 갱신했다. 실행 파일은 98d007d와 같다. 자동 검사 173개 통과.
 - 릴리스 v0.6.4-preview.6: 태그 a9a3997, Latest, 첨부 PLAY-RECOMMAND.html 18,603,458 bytes. 올리기 전 raw 파일 SHA-256과 내려받은 첨부 SHA-256이 모두 5c0cedbf5c1f65737371ce007787f7af8e69ed74d103daf5458861fd37d3dee6이다(PC Chrome 실기 실행판과 같음). `releases/latest/download/PLAY-RECOMMAND.html`은 v0.6.4-preview.6으로 연결된다.
 - main fbdce3a: README만 변경. main 검사 86개 통과. 개발판 전용 문서는 개발 브랜치 주소로 연결했다. GitHub 첫 화면에서 앵커 48개가 모두 연결되고, 이미지 2개가 로드되고, 외부 링크가 열리는 것을 확인했다(웹 실행은 External Content Notice까지).
+- README 사진 갱신(사용자 요청): preview.6 릴리스 실행판(98d007d)에서 새 검증 저장(?qa=readme-shots-20261202)으로 첫 화면, 프롤로그, 여정 안내(새 저장이라 결정 표시 없음), 네 행성의 시작 화면을 1424×720 JPEG 7장으로 찍었다. 검증 저장 표시와 커서는 지웠고, 결말·선택·주인공 이름이 보이는 화면은 쓰지 않았다. 옛 PNG 2장을 지우고 개발 브랜치 58e50b4·main d30e434에 반영했다(main은 README와 docs/images만 변경, 검사 86개 통과).
 - 개발 브랜치 3869af1: main을 ours 전략으로 병합 기록. README는 개발판 것을 유지하며, PR #1은 mergeable(clean)이다. PR #1 제목과 설명을 preview.6 기준으로 다시 썼다.
 
 ## ccf3a41 저장 판정 중 첫 버튼 문구 확인 (2026-12-01)
