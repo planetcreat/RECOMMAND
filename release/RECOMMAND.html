@@ -901,6 +901,7 @@ const rand=seeded(2871), keys=new Set(), obstacles=[], particles=[], effects=[];
 const player={x:0,z:7,hp:100,xp:0,face:{x:0,z:-1},attack:0,dash:0,skill:0,inv:0,walk:0,dashTime:0};
 const playerMotion=new MotionPresenter(player),playerMotor=new CharacterMotor();
 const npc={x:3,z:0},portal={x:0,z:11},fracture={x:9,z:-5};
+const guardianRest={x:-4,z:-60};
 const gardener={x:-7,z:-5,kind:'gardener',name:'세아 · 정원지기'};
 const gardenLedger={x:-12,z:-5,kind:'field',name:'물 나눔 장부'};
 const seals=[{x:-19,z:-20,name:'뿌리의 제단'},{x:22,z:-33,name:'바람의 제단'},{x:-14,z:-55,name:'기억의 제단'}];
@@ -1069,7 +1070,19 @@ const boss={id:99,x:13,z:-69,home:{x:13,z:-69},hp:300,max:300,type:3,wind:0,cd:2
 for(let i=0;i<5;i++){const x=(rand()-.5)*22,z=-8-rand()*12;enemies.push({id:20+i,x,z,home:{x,z},hp:36,max:36,type:0,wind:0,cd:1,jitter:i,hit:0});}
 function burst(x,z,color,n=14){for(let i=0;i<n;i++){const a=rand()*TAU,s=1+rand()*3;particles.push({x,z,y:.6,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:2+rand()*2,life:.5+rand()*.6,color});}}
 function damageEnemy(e,amount){if(e.hp<=0)return;e.hp=Math.max(0,e.hp-amount);e.hit=.17;effects.push({kind:'impact',x:e.x,z:e.z,life:.32,max:.32,boss:e===boss,angle:Math.atan2(player.face.z,player.face.x)});burst(e.x,e.z,[.85,.79,.49],7);sound(180+rand()*100,.07,'triangle');if(!e.hp){player.xp+=e.type===3?100:15;player.hp=Math.min(100,player.hp+8);burst(e.x,e.z,[.65,.84,.6],20);if(e===boss){state.boss=true;toast('수호자의 명령이 멈췄다. 다가가 E로 기억을 확인하세요.');}else toast('기억의 빛 +15 · 생명력 +8');save();}}
-function takeDamage(n){if(player.inv>0)return;player.hp-=n;player.inv=.85;sound(100,.2,'sawtooth',.025);burst(player.x,player.z,[.83,.4,.35],10);if(player.hp<=0){player.x=0;player.z=7;player.hp=100;player.dashTime=0;player.inv=1.5;keys.clear();boss.hp=state.boss?0:boss.max;for(const e of enemies){e.x=e.home.x;e.z=e.home.z;e.wind=0;e.sequence=false;e.pulse=0;e.cd=1;}toast('관문이 당신을 불러냈다. 기억은 사라지지 않았다.');save();}}
+function takeDamage(n,fromGuardian=false){
+ if(player.inv>0)return;
+ player.hp-=n;player.inv=.85;sound(100,.2,'sawtooth',.025);
+ burst(player.x,player.z,[.83,.4,.35],10);
+ if(player.hp>0)return;
+ const respawn=fromGuardian?guardianRest:{x:0,z:7};
+ Object.assign(player,respawn,{hp:100,dashTime:0,inv:1.5});
+ keys.clear();effects.length=0;
+ boss.hp=state.boss?0:boss.max;
+ for(const e of enemies){e.x=e.home.x;e.z=e.home.z;e.wind=0;e.sequence=false;e.pulse=0;e.cd=1;}
+ toast(fromGuardian?'수호자 앞 쉼터에서 다시 일어났습니다. 준비되면 재도전하세요.':'관문이 당신을 불러냈다. 기억은 사라지지 않았다.');
+ save();
+}
 function action(name){
  if(name==='interact'){interact();return;}if(!started||paused||study||dialog||contextLost)return;
  if(name==='attack'&&player.attack<=0){player.attack=.38;const a=Math.atan2(player.face.z,player.face.x);effects.push({kind:'slash',x:player.x,z:player.z,angle:a,life:.32,max:.32});for(const e of enemies)if(e.hp>0&&(e!==boss||state.seals.every(Boolean))&&inSector(player,e,player.face))damageEnemy(e,20+Math.floor(player.xp/60)*2);sound(650,.07,'triangle');}
@@ -1205,7 +1218,7 @@ function tick(dt){
  if(e.hp<=0)continue;e.hit=Math.max(0,e.hit-dt);if(e===boss&&!state.seals.every(Boolean))continue;
  e.cd=Math.max(0,e.cd-dt);const d=distance(player,e),isBoss=e===boss,range=isBoss?BOSS.engageRange:1.6;
  if(isBoss){
- if(advancePulseSequence(e,dt,radius=>{effects.push({kind:'enemy',boss:true,pulse:e.pulse,x:e.x,z:e.z,life:.6,max:.6,r:radius});if(distance(player,e)<=radius)takeDamage(BOSS.damage);}))continue;
+ if(advancePulseSequence(e,dt,radius=>{effects.push({kind:'enemy',boss:true,pulse:e.pulse,x:e.x,z:e.z,life:.6,max:.6,r:radius});if(distance(player,e)<=radius)takeDamage(BOSS.damage,true);}))continue;
  if(e.cd>0)continue;if(d<range){beginPulseSequence(e);continue;}
  }else{
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){effects.push({kind:'enemy',variant:e.type,angle:Math.atan2(player.z-e.z,player.x-e.x),x:e.x,z:e.z,life:.48,max:.48,r:range});if(distance(player,e)<=range)takeDamage(10);e.cd=1.5;}continue;}

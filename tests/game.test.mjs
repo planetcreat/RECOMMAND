@@ -23,6 +23,25 @@ test('boss pulse cancellation does not continue after player respawn',()=>{const
 test('basic attack is directional and respects cooldown',()=>{const{a}=boot();a.start();const[e,f]=a.enemies;e.x=0;e.z=5;f.x=0;f.z=9;a.action('attack');assert(e.hp<48);assert.equal(f.hp,48);const hp=e.hp;a.action('attack');assert.equal(e.hp,hp);});
 test('dormant boss cannot be damaged',()=>{const{a}=boot();a.start();const b=a.enemies.find(e=>e.id===99);move(a,b);a.action('skill');assert.equal(b.hp,b.max);});
 test('invulnerability prevents repeat hits; death stops dash and retains progress',()=>{const{a}=boot();a.start();a.action('dash');a.takeDamage(20);assert.equal(a.player.hp,100);a.tick(.3);a.takeDamage(20);a.takeDamage(20);assert.equal(a.player.hp,80);a.tick(.9);a.player.dashTime=.1;a.takeDamage(999);assert.equal(a.player.hp,100);assert.equal(a.player.dashTime,0);assert.equal(a.player.z,7);});
+test('guardian defeat saves a safe nearby retry point and keeps altar progress',()=>{
+ const h=boot(),{a}=h;begin(h);
+ for(let i=0;i<3;i++)seal(h,i);
+ const boss=a.enemies.find(e=>e.id===99),earned=a.player.xp;
+ Object.assign(a.player,{x:boss.home.x,z:boss.home.z+3,hp:BOSS.damage,inv:0});
+ boss.hp=40;
+ beginPulseSequence(boss);boss.wind=.01;
+ a.tick(1/60);
+ const rest={x:a.player.x,z:a.player.z};
+ const distance=Math.hypot(rest.x-boss.home.x,rest.z-boss.home.z);
+ assert(distance>18&&distance<20);
+ assert(a.obstacles.every(o=>Math.hypot(rest.x-o.x,rest.z-o.z)>o.r+.42));
+ assert.equal(a.player.hp,100);assert.equal(a.player.xp,earned);
+ assert.equal(boss.hp,boss.max);assert.equal(boss.sequence,false);
+ assert(a.state().seals.every(Boolean));assert(!a.state().boss);
+ assert(a.restore());assert.equal(a.player.x,rest.x);assert.equal(a.player.z,rest.z);
+ for(let i=0;i<180;i++)a.tick(1/60);
+ assert.equal(a.player.hp,100);assert.equal(boss.x,boss.home.x);assert.equal(boss.z,boss.home.z);
+});
 test('saving preserves living enemies and corrupted primary falls back to backup',()=>{const h=boot(),{a}=h;a.start();a.damageEnemy(a.enemies[0],20);a.save();a.player.x=2;a.save();h.storage.set('recommand-save-v1','bad');assert(a.restore());assert.equal(a.enemies[0].hp,28);});
 test('failed restore is atomic',()=>{const h=boot();h.a.start();const before=JSON.stringify(h.a.state());h.storage.set('recommand-save-v1','{}');h.storage.set('recommand-save-v1.backup','{}');assert(!h.a.restore());assert.equal(JSON.stringify(h.a.state()),before);});
 test('new game confirmation protects prior saves',()=>{const h=boot();h.storage.set('recommand-save-v1','existing');h.confirm(false);h.get('start').click();assert.equal(h.storage.get('recommand-save-v1'),'existing');assert(!h.get('overlay').classList.contains('hidden'));});
