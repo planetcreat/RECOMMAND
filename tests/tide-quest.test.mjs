@@ -2,11 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {TIDE_SAVE_KEY,TIDE_INITIAL,decodeTide,boatAction,tickBoat,boatPosition,BOAT_SECONDS,harborTideVisual} from '../dist/tide.js';
+import {TIDE_SAVE_KEY,TIDE_INITIAL,decodeTide,boatAction,tickBoat,boatPosition,BOAT_SECONDS,harborTideVisual,harborObjectiveText} from '../dist/tide.js';
 import {journeySummary} from '../dist/late-state.js';
 import {BELROK_CLUE} from '../dist/belrok.js';
 const initial=()=>structuredClone(TIDE_INITIAL);
 const ready=()=>({...initial(),introduced:true,observations:[true,true,true]});
+test('harbor main objective follows the gates regardless of optional pressure observations',()=>{
+ const state={...initial(),introduced:true};
+ assert.match(harborObjectiveText(state),/서쪽.*동쪽/);
+ state.gates=[true,false];
+ assert.match(harborObjectiveText(state),/^동쪽/);
+ state.gates=[false,true];
+ assert.match(harborObjectiveText(state),/^서쪽/);
+ state.gates=[true,true];
+ assert.match(harborObjectiveText(state),/보행교/);
+ state.observations.fill(true);
+ assert.match(harborObjectiveText(state),/보행교/);
+});
 test('harbor display eases the bridge and carries current highlights through a reversal',()=>{
  const sealed=harborTideVisual('sealed'),moving=harborTideVisual('filling',sealed,.1);
  assert(moving.values[0]>sealed.values[0]&&moving.values[0]<.36);

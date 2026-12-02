@@ -130,6 +130,10 @@ body:has(#chapterDialog:not(.hidden)) :is(#harborObjective, #boatQuest, #chapter
 
 #chapterSaveNotice { color: #edd39c; }
 #chapterSaveNotice:empty { display: none; }
+.chapter-objective h2 { margin: 0; }
+.chapter-objective .objective-details { pointer-events: auto; }
+.objective-details summary { cursor: pointer; padding-block: 5px; font-size: .875rem; color: #dbcfa6; }
+.objective-details p { margin: 5px 0; }
 
 /* Story, objectives and interaction prompts share readable sizes. */
 .chapter-header button, #chapterPrompt { font-size: .9375rem; }
@@ -152,11 +156,16 @@ body:has(#chapterDialog:not(.hidden)) :is(#harborObjective, #boatQuest, #chapter
   .chapter-header { column-gap: 6px; }
   .chapter-header a { letter-spacing: 1px; }
 }
+@media (max-width: 620px) {
+  .chapter-objective { right: 12px; width: clamp(145px, 38vw, 178px); padding: 9px 10px; }
+  .chapter-objective h2 { font-size: .9375rem; line-height: 1.4; }
+  .chapter-objective .objective-details[open] { max-height: 25vh; overflow-y: auto; }
+}
 </style></head>
 <body><canvas id="chapterWorld" tabindex="0" aria-label="쇄해의 제방 항구"></canvas><div class="sea-vignette"></div>
 <header class="chapter-header"><a href="RECOMMAND.html">RE:COMMAND <span>유온으로 돌아가기</span></a><div class="chapter-actions"><button id="seaNextPlanet" class="hidden">무명으로 출발</button><button id="seaPractice" class="hidden">보스 연습</button><button id="chapterJournal">발견 기록</button><button id="chapterPause">일시정지</button></div></header>
 <section class="chapter-title"><p>PLANET 02 / 04 · ACT I</p><h1>쇄해 <small>Swaehae</small></h1><span>닫힌 길의 바다</span><p id="travelerName">이름 없는 여행자</p></section>
-<section id="harborObjective" class="chapter-objective"><span>돌아오지 않는 물</span><h2 id="chapterObjective">제방지기 나루를 찾아가세요.</h2><p id="tideStatus">두 수문이 닫혀 있다.</p><p id="chapterRecord">수압 관측 0 / 3</p><p id="chapterSaveNotice" role="status"></p></section>
+<section id="harborObjective" class="chapter-objective"><h2 id="chapterObjective">제방지기 나루를 찾아가세요.</h2><details class="objective-details"><summary>목표 상세</summary><p id="tideStatus">두 수문이 닫혀 있다.</p><p id="chapterRecord">선택 조사 · 수압 관측 0 / 3</p></details><p id="chapterSaveNotice" role="status"></p></section>
 <section id="boatQuest" class="boat-quest hidden" aria-label="도하의 부탁"><span id="boatTitle"></span><p id="boatHint"></p><small id="boatProgress"></small></section>
 <section id="bossHud" class="boss-hud hidden" aria-label="벨로크 전투"><span id="bossName"></span><div class="boss-meter"><i id="bossHealth"></i></div><div class="hero-meter"><i id="heroHealth"></i></div><small id="bossNumbers"></small><h2 id="bossPhase"></h2><p id="bossMessage"></p><small id="bossSkills"></small></section>
 <div id="chapterPrompt"></div><div class="chapter-controls">WASD / 방향키 이동 · E 조사 · J 검격 · L 파동 · K / Space 회피</div>
@@ -640,6 +649,15 @@ function harborTideVisual(status,previous,dt=0){
 function tideDescription(gates){return{sealed:'두 수문이 닫혀 있다. 항구 쪽 수압만 높아진다.',filling:'서쪽 저류지로 물이 들어간다. 오래된 벽면의 눈금이 잠긴다.',draining:'동쪽 배수로로 물이 빠진다. 물 아래에 묻혔던 되돌림 표식이 나타난다.',circulation:'물이 고이지 않고 순환한다. 중앙 보행교의 잠금이 풀렸다.'}[tideState(gates)];}
 function observeTide(state){const i=['filling','draining','circulation'].indexOf(tideState(state.gates));if(i>=0)state.observations[i]=true;return state;}
 function tideIntel(state){return state.observations.every(Boolean);}
+function harborObjectiveText(state){
+ if(state.boss.rewritten)return '쇄해 1막 완료 · 무명으로 출항하세요.';
+ if(state.boss.defeated)return '문지기의 수문에서 남은 명령을 다시 쓰세요.';
+ if(!state.introduced)return '제방지기 나루와 대화하세요.';
+ if(tideState(state.gates)==='circulation')return '보행교를 건너 북쪽 수문으로 가세요.';
+ if(state.gates[0])return '동쪽 배수 수문을 열어 주세요.';
+ if(state.gates[1])return '서쪽 저류 수문을 열어 주세요.';
+ return '서쪽 저류 수문과 동쪽 배수 수문을 여세요.';
+}
 function harborPosition(player){
  if(!Number.isFinite(player?.x)||!Number.isFinite(player?.z))return null;
  const {x,z}=player;
@@ -1134,7 +1152,7 @@ function seaDraw(alpha=1,dt=1/60){seaVisual=seaMotion.sample(seaPlayer,alpha,dt,
  for(const side of[-1,1])for(let z=-39;z<14;z+=7)seaArt.drawProp('lamp',side*17,0,z,3.7);for(const o of seaObjects){if(o.kind==='gauge')seaArt.drawProp('gauge',o.x,0,o.z,2.9);}
  for(let i=0;i<16;i++)for(const side of[-1,1])seaArt.drawProp(i%3?'shrub':'rock',side*(14.7+Math.sin(i)*.5),0,-39+i*3.3,1.8);seaArt.drawProp('arch',0,0,-32,5.5);
  seaObjects.forEach((o,i)=>{if(seaLabels[i]&&seaVisible(o)&&distance(o,seaPlayer)<23)seaRenderer.sprite(seaLabels[i],o.x,o.kind==='docklog'?1.75:o.kind==='gate'?3:3.2,o.z,6.6,.94);});for(const side of[-1,1])for(let z=-39;z<14;z+=7)seaRenderer.sprite(seaGlow,side*17,2.2,z,1.6,1.6,.5);seaRenderer.finish();
- const nearest=seaNearest();el('chapterPrompt').textContent=nearest&&!seaDialog?'E · '+nearest.name:'';el('tideStatus').textContent=tideDescription(seaState.gates);const notice=el('chapterSaveNotice'),saveMessage=seaSaveNotice();if(notice.textContent!==saveMessage)notice.textContent=saveMessage;el('chapterRecord').textContent='수압 관측 '+seaState.observations.filter(Boolean).length+' / 3'+(tideIntel(seaState)?' · 역류 원리 발견':'')+(seaSaveFailed?' · 저장 불가':'');el('chapterObjective').textContent=seaState.boss.rewritten?'쇄해 1막 완료 · 돌아올 길을 지켜라.':seaState.boss.defeated?'문지기의 수문에서 남은 명령을 다시 쓰세요.':seaState.foregate?'북쪽 수문을 조사해 벨로크에 도전하세요.':!seaState.introduced?'제방지기 나루와 대화하세요.':status==='circulation'?'내려간 보행교를 건너 북쪽 수문을 조사하세요.':'두 수문의 흐름을 바꾸고 수압계를 관측하세요.';
+ const nearest=seaNearest();el('chapterPrompt').textContent=nearest&&!seaDialog?'E · '+nearest.name:'';el('tideStatus').textContent=tideDescription(seaState.gates);const notice=el('chapterSaveNotice'),saveMessage=seaSaveNotice();if(notice.textContent!==saveMessage)notice.textContent=saveMessage;el('chapterRecord').textContent='선택 조사 · 수압 관측 '+seaState.observations.filter(Boolean).length+' / 3'+(tideIntel(seaState)?' · 역류 원리 발견':'');el('chapterObjective').textContent=harborObjectiveText(seaState);
  el('boatQuest').classList.toggle('hidden',!b.met);el('boatTitle').textContent=b.stage==='unknown'?'도하의 작은 부탁':b.stage==='complete'?'돌아오는 배 · 완료':'히든 퀘스트 · 돌아오는 배';el('boatHint').textContent=boatHint(seaState);el('boatProgress').textContent=b.stage==='sailing'?Math.floor(b.elapsed/14*100)+'%':b.stage==='complete'?'획득: 물길의 기억':'';
 }
 function seaTick(dt){seaMotion.capture(seaPlayer);if(seaPaused||seaDialog){seaMotor.stop(seaPlayer);return;}if(seaArena){seaArenaTick(dt);return;}seaClock+=dt;if(tickBoat(seaState,dt))saveSea();seaCooldown=Math.max(0,seaCooldown-dt);let x=Number(seaKeys.has('d')||seaKeys.has('arrowright'))-Number(seaKeys.has('a')||seaKeys.has('arrowleft')),z=Number(seaKeys.has('s')||seaKeys.has('arrowdown'))-Number(seaKeys.has('w')||seaKeys.has('arrowup'));const d=normalize(x,z);if(x||z){seaPlayer.face=d;seaPlayer.walk+=dt*9;}const blockers=tideState(seaState.gates)==='circulation'?seaObstacles:[...seaObstacles,...Array.from({length:13},(_,i)=>({x:-3+i*.5,z:-24,r:.42}))];const p=seaMotor.move(seaPlayer,d,dt,{obstacles:blockers});seaPlayer.x=clamp(p.x,-HARBOR_LIMITS.width,HARBOR_LIMITS.width);seaPlayer.z=clamp(p.z,HARBOR_LIMITS.far,HARBOR_LIMITS.near);for(let i=seaEffects.length-1;i>=0;i--)if((seaEffects[i].life-=dt)<=0)seaEffects.splice(i,1);}
@@ -1172,7 +1190,7 @@ el('seaSlash').onpointerdown=e=>{e.preventDefault();seaAttack('slash');};el('sea
 el('seaPractice').onclick=()=>{if(!seaState.boss.defeated||seaArena||seaDialog||seaPaused)return;saveSea();seaArena=true;seaEffects.length=0;seaKeys.clear();startBelrok(seaBoss,seaPlayer);seaPlayer.face={x:0,z:-1};};
 el('chapterPause').onclick=pauseSea;el('chapterNext').onclick=seaAdvance;el('chapterInteract').onclick=seaInteract;
 for(const b of document.querySelectorAll('[data-sea-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);seaKeys.add(b.dataset.seaKey);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>seaKeys.delete(b.dataset.seaKey);}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(seaDialog&&e.repeat&&(k==='enter'||k===' ')){e.preventDefault();return;}if(['BUTTON','A'].includes(e.target?.tagName)&&['enter',' '].includes(k))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;if(k==='escape'){pauseSea();return;}if(seaPaused)return;if(k==='e'||k==='enter'&&seaDialog){seaInteract();return;}if(seaDialog)return;seaKeys.add(k);if(seaArena&&(k==='k'||k===' '))dashBelrok(seaBoss);if(k==='j')seaAttack('slash');if(k==='l')seaAttack('wave');});addEventListener('keyup',e=>seaKeys.delete(e.key.toLowerCase()));addEventListener('blur',seaBlur);document.addEventListener('visibilitychange',()=>{if(document.hidden){seaKeys.clear();seaPauseInBackground();saveSea();}});addEventListener('pagehide',saveSea);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(seaDialog&&e.repeat&&(k==='enter'||k===' ')){e.preventDefault();return;}if(['BUTTON','A','SUMMARY'].includes(e.target?.tagName)&&['enter',' '].includes(k))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;if(k==='escape'){pauseSea();return;}if(seaPaused)return;if(k==='e'||k==='enter'&&seaDialog){seaInteract();return;}if(seaDialog)return;seaKeys.add(k);if(seaArena&&(k==='k'||k===' '))dashBelrok(seaBoss);if(k==='j')seaAttack('slash');if(k==='l')seaAttack('wave');});addEventListener('keyup',e=>seaKeys.delete(e.key.toLowerCase()));addEventListener('blur',seaBlur);document.addEventListener('visibilitychange',()=>{if(document.hidden){seaKeys.clear();seaPauseInBackground();saveSea();}});addEventListener('pagehide',saveSea);
 const seaSimulationClock=new FixedStepClock();let seaPrevious=performance.now();function seaLoop(now){const step=seaSimulationClock.advance((now-seaPrevious)/1000,seaTick);seaPrevious=now;seaDraw(step.alpha,step.dt);requestAnimationFrame(seaLoop);}requestAnimationFrame(seaLoop);
 if(!seaState.arrival)seaTalk('쇄해 · 닫힌 길의 바다',SWAEHAE_SCENES.arrival,()=>{seaState.arrival=true;saveSea();});
 window.recommandSea={snapshot:()=>JSON.parse(JSON.stringify({state:seaState,player:seaPlayer,paused:seaPaused,tide:tideState(seaState.gates),vfxReady:seaVFX.ready,backend:seaRenderer.backend}))};

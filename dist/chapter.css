@@ -16,6 +16,10 @@ body:has(#chapterDialog:not(.hidden)) :is(#harborObjective, #boatQuest, #chapter
 
 #chapterSaveNotice { color: #edd39c; }
 #chapterSaveNotice:empty { display: none; }
+.chapter-objective h2 { margin: 0; }
+.chapter-objective .objective-details { pointer-events: auto; }
+.objective-details summary { cursor: pointer; padding-block: 5px; font-size: .875rem; color: #dbcfa6; }
+.objective-details p { margin: 5px 0; }
 
 /* Story, objectives and interaction prompts share readable sizes. */
 .chapter-header button, #chapterPrompt { font-size: .9375rem; }
@@ -37,4 +41,9 @@ body:has(#chapterDialog:not(.hidden)) :is(#harborObjective, #boatQuest, #chapter
   .chapter-title h1 small { display: none; }
   .chapter-header { column-gap: 6px; }
   .chapter-header a { letter-spacing: 1px; }
+}
+@media (max-width: 620px) {
+  .chapter-objective { right: 12px; width: clamp(145px, 38vw, 178px); padding: 9px 10px; }
+  .chapter-objective h2 { font-size: .9375rem; line-height: 1.4; }
+  .chapter-objective .objective-details[open] { max-height: 25vh; overflow-y: auto; }
 }

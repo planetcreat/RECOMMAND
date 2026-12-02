@@ -19,7 +19,7 @@ function prepare(b,p){
  else{const a=b.cycle%2?-5:5;b.hazards=[hazard(p.x,p.z,2.6),hazard(a,-60,3,false),hazard(-a,-68,3,false)];if(b.planet==='hwanseong'&&b.patterns.snow!=='trace')b.hazards.push(hazard(0,-57,2.8,false));}
 }
 function setPhase(b,phase){b.phase=phase;b.time=0;}
-export function latePhaseText(b){const n=b.pattern==='garden'?'유온 · 삼박':b.pattern==='sea'?'쇄해 · 역류':b.pattern==='answer'?'마지막 호출 · '+(b.step+1)+' / 3':'무명 · 잔상';return b.phase==='announce'?n+' / 준비':b.phase==='warn'?n+' / 바닥 자국을 보세요':b.phase==='strike'?'공격 중 · 원 밖으로':b.phase==='returnWarn'?'회수 예고 · 안전한 홈이 바뀐다':b.phase==='returnStrike'?'역류 · 갈라진 원에서 우회':b.phase==='open'?'명령핵 노출 · 지금 공격':b.phase==='won'?'명령 정지':b.phase==='trialWon'?'응답 시험 완료':b.phase==='lost'?'항로로 돌아갑니다':'';}
+export function latePhaseText(b){const n=b.pattern==='garden'?'유온 · 삼박':b.pattern==='sea'?'쇄해 · 역류':b.pattern==='answer'?'마지막 호출 · '+(b.step+1)+' / 3':'무명 · 잔상';return b.phase==='announce'?n+' / 준비':b.phase==='warn'?n+' / 바닥 자국을 보세요':b.phase==='strike'?'공격 중 · 원 밖으로':b.phase==='returnWarn'?'회수 예고 · 안전한 홈이 바뀐다':b.phase==='returnStrike'?'역류 · 갈라진 원에서 우회':b.phase==='open'?(b.trial?'공격 종료 · 잠시 후 시험 완료':'명령핵 노출 · 지금 공격'):b.phase==='won'?'명령 정지':b.phase==='trialWon'?'응답 시험 완료':b.phase==='lost'?'항로로 돌아갑니다':'';}
 function hurt(b,p,h){if(!h.real||b.inv>0||distance(p,h)>h.r)return;b.hero=Math.max(0,b.hero-18);b.inv=.85;if(b.hero===0){b.active=false;setPhase(b,'lost');}}
 function fire(b,p){for(const h of b.hazards){if(!h.fired){h.fired=true;hurt(b,p,h);if(!b.active)break;}}}
 export function tickLateBoss(b,p,dt){
@@ -36,7 +36,7 @@ export function tickLateBoss(b,p,dt){
   else setPhase(b,'open');
  }else if(b.phase==='returnWarn'&&b.time>=2.6){if(b.diverted)b.hazards=b.hazards.filter(h=>h.x!==-6);setPhase(b,'returnStrike');fire(b,p);}
  else if(b.phase==='returnStrike'&&b.time>=.35)setPhase(b,'open');
- else if(b.phase==='open'&&b.time>=(b.diverted?6.6:b.finalPass?5.6:4.1)){
+ else if(b.phase==='open'&&b.time>=(b.trial ? .7 : b.diverted?6.6:b.finalPass?5.6:4.1)){
   if(b.trial){b.active=false;setPhase(b,'trialWon');}else{b.cycle++;b.pattern=patternFor(b);setPhase(b,'announce');}
  }
 }
@@ -51,4 +51,4 @@ export function hitLateBoss(b,p,kind){
  if(b.hp===0){b.active=false;setPhase(b,'won');}return true;
 }
 export function dashLateBoss(b){if(!b.active||b.dash>0)return false;b.dash=1.15;b.dashing=.19;b.inv=Math.max(b.inv,.3);return true;}
-export function divertLateBoss(b,p,knows){if(!b.active||!knows||b.phase!=='returnWarn'||distance(p,LATE_DEVICE)>3.1||b.diverted)return false;b.diverted=true;b.message='逆流 우회 · 서쪽 홈이 열리고 노출이 길어집니다.';return true;}
+export function divertLateBoss(b,p,knows){if(!b.active||!knows||b.phase!=='returnWarn'||distance(p,LATE_DEVICE)>3.1||b.diverted)return false;b.diverted=true;b.message=b.trial?'역류 우회 · 서쪽 홈이 열렸습니다.':'역류 우회 · 서쪽 홈이 열리고 노출이 길어집니다.';return true;}

@@ -52,6 +52,22 @@ export const LATE_PLANETS={
 
 export const RELAY_TEXT={garden:{title:'유온 · 울림의 응답',test:'동일한 파동이 세 번 커진다. 세 번째가 끝나기 전에 중심으로 돌아가면 아직 공격 중이다.',question:'응답 회선을 어느 쪽으로 돌릴까?',choices:['주민에게 지금의 보호 경계를 묻는다','여행자의 기존 보호 명령을 송신한다']},sea:{title:'쇄해 · 돌아오는 응답',test:'토출 때 바깥을 지키던 홈이 회수 때 위험해진다. 흐름이 뒤집히는 순간 갈라진 원에서 E로 한 회선을 우회할 수 있다.',question:'항로의 다음 출항을 누가 정할까?',choices:['주민이 출항 여부를 답할 수 있게 한다','안전 판정을 관리핵에 계속 맡긴다']},snow:{title:'무명 · 이름 없는 응답',test:'빛만 남은 잔상은 닿지 않는다. 바닥의 자국이 실제 공격이다. 이름이나 밝기로 진위를 정하지 않는다.',question:'발신자를 판별할 수 없는 목소리는?',choices:['이름이 없어도 먼저 말을 듣는다','이름이 확인될 때까지 보류한다']}};
 
+const SNOW_EVIDENCE_ORDER=['keeper','walker','bell','footprints','archive'];
+
+export function snowObjective(state){
+ if(state.ending)return {marker:'portal',text:'무명 완료 · 환성으로 이어지는 항로'};
+ if(state.boss)return {marker:'gate',text:'백면의 문에서 남은 말을 선택하세요.'};
+ if(state.compared.every(Boolean))return {marker:'gate',text:'백면의 문으로 향하세요.'};
+ const marker=SNOW_EVIDENCE_ORDER.find(id=>!state.heard.includes(id));
+ if(marker==='keeper')return {marker,text:'시온의 증언을 들으세요.'};
+ if(marker==='walker')return {marker,text:'하제의 증언을 들으세요.'};
+ if(marker){
+  const name=LATE_PLANETS.mumyeong.objects.find(o=>o.id===marker).name;
+  return {marker,text:'과거 장면 조사 · '+name};
+ }
+ return {marker:'weave',text:'기억을 겹치는 자리에서 세 장면을 대조하세요.'};
+}
+
 export const ORBIT_FINAL_CALLS=[
  {title:'유온에서 온 호출',planet:'유온',voice:'“아이들이 숲길을 열어 달래요. 숲을 오래 지킨 사람들은 아직 이르다고 하고요. 어느 길부터 살펴볼지, 오늘 저녁에 함께 정하려고요.”',trace:'숲길을 다시 살피자는 제안과 조금 더 기다리자는 기록이 함께 걸려 있다. 지금 대답할 사람은 회선에 없다.'},
  {title:'쇄해에서 온 호출',planet:'쇄해',voice:'나루: “오늘 바람이면 출항을 미루고 싶어요. 그래도 제 말만으로 닻을 묶어 두진 않을 겁니다. 부두에 있는 사람들한테도 물을게요.”',trace:'부두의 바람 기록과 출항을 보류한 표지가 들어온다. 결정할 시간도 사람도 아직 남아 있다.'},
@@ -61,7 +77,7 @@ export const ORBIT_FINAL_ARRIVAL=[
  '멈춘 고리 너머로 갑판의 등 하나가 켜진다. 잠깐 뒤, 조금 더 먼 자리에서도 불이 들어온다.',
  '루미: “이 자리를 쓰던 사람들도 저쪽을 보며 기다렸겠죠. 이번에는 우리도 대답이 올 때까지 기다려요.”',
  '관리핵: “서로 다른 요청이 수신되었습니다. 하나의 명령으로 정리할까요?”\n루미: “잠깐만요. 아직 한 사람도 끝까지 말하지 못했어요.”',
- '세 응답대를 찾아 중간에서 끊긴 회선을 들어 보자.'
+ '응답의 원탁으로 가서 세 회선의 목소리를 들어 보자.'
 ];
 export const ORBIT_FINAL_ASSEMBLY=[
  '세 회선이 원탁으로 돌아온다. 숲과 부두에서 온 기록, 이름 칸이 비어 있는 신호가 각자의 자리에서 잠시 겹친다.',

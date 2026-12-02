@@ -100,7 +100,7 @@ function finishEnding(rewrite){
  '[공격 명령 중지. 기존 보존 경계 유지.]\n숲의 생명들이 조용해진다. 주민들은 안전해졌지만, 숲 밖으로 나가는 문은 여전히 닫혀 있다.',
  '루미는 한동안 당신의 손을 바라본다.\n“이번에는 아무도 다치지 않았네요. 그런데…… 우리가 어디로 가고 싶은지는 안 물어보네요.”',
  '유온은 잠시 평온해졌다.\n관문 너머에서 다른 별의 신호가 들려온다.'
- ],()=>toast('첫 행성 구간 완료 · 관문에서 다음 별의 신호를 확인하세요.'));
+ ],()=>toast('유온 완료 · 준비되면 목표창에서 쇄해로 출발하세요.'));
 }
 const groundY=(x,z)=>Math.sin(x*.13)*Math.cos(z*.11)*.18;
 const combatVFX=new CombatVFX(R,groundY),worldArt=new WorldArt(R),gardenArtProps=[];
@@ -250,7 +250,10 @@ function interact(){
  if(!state.boss){toast('수호자의 공격 신호를 보고 회피하세요.');return;}
  showDialog('수호자의 마지막 기록',['[보존 명령 제0001호. 발령자: 당신.]\n[외부 간섭을 차단한다. 거주민의 이탈을 허용하지 않는다.]','주인공: “날 알아봤던 거군요. 내가 이 장치에 문을 닫으라고 했으니까.”\n루미: “왜 그랬는지는 더 알아봐야 해요. 지금 이 숲에 남길 명령부터 정해요.”'],finalChoice);
  }
- if(o.kind==='portal'){player.hp=100;if(!state.complete)showDialog('별의 관문',['관문이 희미한 온기를 전한다. 생명력이 회복되었다.\n멀리 세 별의 신호가 들린다. 지금은 유온의 목소리에 귀를 기울이자.']);else showDialog('쇄해로 이어지는 신호',['관문에서 쇄해의 방송이 들린다.\n“제방은 안전합니다. 출항은 허가되지 않았습니다.”',state.ending==='rewrite'?'루미: “우리는 유온 사람들에게 숲길을 언제 열지 물었어요. 저 항구에도 문이 열리길 기다리는 사람이 있을 거예요.”\n다음 장 · 쇄해':'루미: “유온에서는 공격을 멈췄어도 바깥문은 닫혀 있었죠. 저 항구에서도 같은 일이 일어나고 있는지 알아봐요.”\n다음 장 · 쇄해'], ()=>{if(!save()){toast('저장하지 못해 유온에 머뭅니다. 진행을 파일로 남길 수 있습니다.');return;}if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter:'swaehae',journey:true},'*');else location.href='swaehae.html';});}
+ if(o.kind==='portal'){player.hp=100;if(!state.complete)showDialog('별의 관문',['관문이 희미한 온기를 전한다. 생명력이 회복되었다.\n멀리 세 별의 신호가 들린다. 지금은 유온의 목소리에 귀를 기울이자.']);else showSeaDeparture();}
+}
+function showSeaDeparture(){
+ showDialog('쇄해로 이어지는 신호',['쇄해의 방송이 들린다.\n“제방은 안전합니다. 출항은 허가되지 않았습니다.”',state.ending==='rewrite'?'루미: “우리는 유온 사람들에게 숲길을 언제 열지 물었어요. 저 항구에도 문이 열리길 기다리는 사람이 있을 거예요.”\n다음 장 · 쇄해':'루미: “유온에서는 공격을 멈췄어도 바깥문은 닫혀 있었죠. 저 항구에서도 같은 일이 일어나고 있는지 알아봐요.”\n다음 장 · 쇄해'], ()=>{if(!save()){toast('저장하지 못해 유온에 머뭅니다. 진행을 파일로 남길 수 있습니다.');return;}if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter:'swaehae',journey:true},'*');else location.href='swaehae.html';});
 }
 function setStudy(v){study=v;keys.clear();$('study').classList.toggle('hidden',!v);}
 function togglePause(){if(!started||dialog||study)return;paused=!paused;keys.clear();$('pause').textContent=paused?'계속하기':'일시정지';if(paused)toast('일시정지 · 버튼 또는 Esc로 계속');}
@@ -262,6 +265,7 @@ function start(load=false){
 }
 $('start').onclick=()=>start();$('continue').onclick=()=>start(true);try{if(localStorage.getItem(SAVE)!==null||localStorage.getItem(SAVE+'.backup')!==null)$('continue').classList.remove('hidden');}catch{}
 $('learn').onclick=()=>setStudy(!study);$('closeStudy').onclick=()=>setStudy(false);$('pause').onclick=togglePause;$('dialogNext').onclick=advance;
+$('yuonDepart').onclick=()=>{if(started&&state.complete&&!paused&&!study&&!dialog)showSeaDeparture();};
 $('brand').onclick=e=>{e.preventDefault();setStudy(!study);};
 $('curve').oninput=e=>{curve=Number(e.target.value);$('curveValue').textContent=curve.toFixed(3);};
 $('debug').onchange=e=>debug=e.target.checked;$('grid').onchange=e=>grid=e.target.checked;
@@ -346,7 +350,8 @@ function updateHUD(){
  $('cdAttack').style.width=player.attack/.38*100+'%';$('cdDash').style.width=player.dash/1.6*100+'%';$('cdSkill').style.width=player.skill/5*100+'%';
  const count=state.seals.filter(Boolean).length;
  $('questTitle').textContent=state.complete?(state.ending==='rewrite'?'함께 쓰는 명령':'유온의 조용한 밤'):state.boss?'수호자의 기억':count===3?'오래된 명령의 수호자':state.quest?'세 제단의 빛':'숲의 신호를 따라서';
- $('questText').textContent=state.complete?'귀환의 관문에서 다음 별의 신호를 확인하세요.':state.boss?'쓰러진 수호자에게 다가가 E로 조사하세요.':count===3?'북쪽의 수호자를 진정시키세요. 붉은 원을 피하세요.':state.quest?'길을 따라 제단을 찾아 주변의 적을 물리친 뒤 E로 정화하세요. ('+count+'/3)':'기록자 루미에게 다가가 E로 대화하세요.';
+ $('questText').textContent=state.complete?'쇄해로 떠나거나 유온을 더 둘러보세요.':state.boss?'쓰러진 수호자에게 다가가 E로 조사하세요.':count===3?'북쪽의 수호자를 진정시키세요. 붉은 원을 피하세요.':state.quest?'길을 따라 제단을 찾아 주변의 적을 물리친 뒤 E로 정화하세요. ('+count+'/3)':'기록자 루미에게 다가가 E로 대화하세요.';
+ $('yuonDepart').hidden=!state.complete;
  [...$('sealProgress').children].forEach((e,i)=>e.classList.toggle('done',state.seals[i]));
  const o=nearest();$('interact').style.display=o&&(o.kind!=='fracture'||state.fracture)?'block':'none';$('interact').textContent=o?'E · '+o.name+' '+(['npc','scout','gardener'].includes(o.kind)?'대화':'조사'):'';
  $('location').textContent=player.z<-58?'명령의 잔해':player.z<-28?'잊힌 관측림':player.z<-10?'뒤틀린 뿌리길':'귀환의 정원';

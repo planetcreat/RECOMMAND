@@ -51,3 +51,5 @@ body:has(#overlay:not(.hidden)) #toast {
   .planet { max-width: 39vw; }
   #continue { min-width: 0; width: 100%; }
 }
+
+#yuonDepart { pointer-events: auto; margin-top: 8px; padding: 7px 12px; font-size: .9375rem; }

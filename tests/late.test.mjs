@@ -1,10 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {newLateState,decodeLate,reconstruct,canShare,loadLate,writeLate,recordFinalSignal} from '../dist/late-state.js';
-import {createLateBoss,tickLateBoss,hitLateBoss} from '../dist/late-combat.js';
+import {createLateBoss,tickLateBoss,hitLateBoss,latePhaseText} from '../dist/late-combat.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {clamp} from '../dist/math.js';
-import {LATE_PLANETS,ORBIT_FINAL_CALLS,ORBIT_FINAL_ASSEMBLY} from '../dist/late-story.js';
+import {LATE_PLANETS,ORBIT_FINAL_CALLS,ORBIT_FINAL_ASSEMBLY,snowObjective} from '../dist/late-story.js';
 import {Geometry} from '../dist/engine.js';
 
 const worldSource=fs.readFileSync(new URL('../dist/late-game.js',import.meta.url),'utf8').replaceAll('\r\n','\n');
@@ -34,14 +34,38 @@ test('Hwanseong runtime waits for all calls and respects prior consent for the s
  const first=worldSource.slice(worldSource.indexOf('function lateOrbitFinale('),worldSource.indexOf('function lateOrbitInteract('));
  const last=worldSource.slice(worldSource.indexOf('function lateFinalChoice('),worldSource.indexOf('function lateFinish('));
  vm.runInNewContext(first+last,env);
- env.lateOrbitAssembly();assert.equal(dialogue.after,undefined);assert.equal(env.orbitConvergence,-Infinity);
- for(const index of [1,2,0]){
-  env.lateOrbitCall(index);
-  assert.equal(dialogue.lines[0],index===1?ORBIT_FINAL_CALLS[index].trace:ORBIT_FINAL_CALLS[index].voice);
-  assert.equal(state.finalSignals[index],false);dialogue.after();
- }
- env.lateOrbitAssembly();assert.equal(dialogue.lines,ORBIT_FINAL_ASSEMBLY);assert.equal(env.orbitConvergence,10);dialogue.after();assert.equal(dialogue.choices.length,2);
+ env.lateOrbitCall(1);assert.equal(dialogue.lines[0],ORBIT_FINAL_CALLS[1].trace);dialogue.after();
+ state.finalSignals=decodeLate(state,'hwanseong').finalSignals;
+ env.lateOrbitAssembly();assert.equal(env.orbitConvergence,-Infinity);
+ assert.equal(dialogue.lines[0],ORBIT_FINAL_CALLS[0].voice);
+ assert.deepEqual(state.finalSignals,[false,true,false]);dialogue.after();
+ assert.equal(dialogue.lines[0],ORBIT_FINAL_CALLS[2].voice);
+ assert.deepEqual(state.finalSignals,[true,true,false]);dialogue.after();
+ assert.deepEqual(state.finalSignals,[true,true,true]);
+ assert.equal(dialogue.lines,ORBIT_FINAL_ASSEMBLY);assert.equal(env.orbitConvergence,10);dialogue.after();assert.equal(dialogue.choices.length,2);
  journey.sea=true;env.lateFinalChoice();assert.equal(dialogue.choices.length,3);
+});
+
+test('Mumyeong guides the next missing piece of evidence before directing players to compare',()=>{
+ const state=newLateState('mumyeong');
+ assert.equal(snowObjective(state).marker,'keeper');
+ state.heard.push('keeper','walker','footprints');
+ assert.equal(snowObjective(state).marker,'bell');
+ state.heard.push('bell','archive');
+ assert.equal(snowObjective(state).marker,'weave');
+ state.compared.fill(true);
+ assert.equal(snowObjective(state).marker,'gate');
+});
+
+test('Hwanseong survival trials clear shortly after the last attack without an attack prompt',()=>{
+ const trial=createLateBoss('hwanseong',{},'garden'),player={x:9,z:-57,face:{x:0,z:-1}};
+ for(let i=0;i<1000&&trial.phase!=='open';i++)tickLateBoss(trial,player,1/60);
+ assert.equal(trial.phase,'open');
+ assert.match(latePhaseText(trial),/시험 완료/);
+ assert.doesNotMatch(latePhaseText(trial),/지금 공격/);
+ for(let i=0;i<45;i++)tickLateBoss(trial,player,1/60);
+ assert.equal(trial.phase,'trialWon');
+ assert.match(latePhaseText({...trial,phase:'open',trial:null}),/지금 공격/);
 });
 
 function stationPanels(){

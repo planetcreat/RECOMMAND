@@ -181,12 +181,32 @@ body:has(#lateStart:not([hidden])) .late-header {
 #lateCredits dl { display:grid; grid-template-columns:minmax(6rem,auto) minmax(0,1fr); gap:10px 20px; margin:18px 0 24px; line-height:1.45; }
 #lateCredits dt { color:#cfdbb9; }
 #lateCredits dd { margin:0; overflow-wrap:anywhere; }
+
+.late-objective h2 { margin: 0; }
+.late-objective .objective-details { pointer-events: auto; }
+.objective-details summary { cursor: pointer; padding-block: 5px; font-size: .875rem; color: #dbcfa6; }
+.objective-details p { margin: 5px 0; }
+#objectiveSave { color: #edd39c; }
+#objectiveSave:empty { display: none; }
+@media (max-width: 800px) {
+  .late-controls { display: none; }
+}
+@media (max-width: 620px), (max-height: 460px) {
+  .late-boss { width: clamp(152px, 41vw, 210px); padding: 9px 10px; }
+  .late-boss h2 { margin: 6px 0 0; font-size: .9375rem; }
+  #lateBossMessage { display: none; }
+}
+@media (max-width: 620px) {
+  .late-objective { width: clamp(145px, 38vw, 178px); padding: 9px 10px; }
+  .late-objective h2 { font-size: .9375rem; line-height: 1.4; }
+  .late-objective .objective-details[open] { max-height: 25vh; overflow-y: auto; }
+}
 </style></head><body>
 <canvas id="lateWorld" tabindex="0" aria-label="무명의 휘어진 세계"></canvas><div class="late-vignette"></div>
 <header class="late-header"><a class="late-brand" href="SWAEHAE.html" data-previous>RE:COMMAND <small>이전 행성으로</small></a><div class="late-actions"><button id="latePractice" hidden>보스 연습</button><button id="lateRecords">발견 기록</button><button id="lateFiles">진행 보관</button><button id="latePause">일시정지</button></div></header>
 <section class="late-title"><div class="eyebrow">PLANET 03 / 04</div><h1>무명 <small>Mumyeong</small></h1><p>지워진 이름의 설원</p><p id="travelerName">이름 없는 여행자</p></section>
 <canvas id="lateMap" width="180" height="180" aria-label="무명 탐사 지도"></canvas>
-<section id="lateObjective" class="late-card late-objective"><span class="eyebrow">A NAME IS NOT AN ORDER.</span><h2 id="objectiveText"></h2><p id="objectiveHint"></p><div id="progressDots" aria-label="진행 단계"><i></i><i></i><i></i></div></section>
+<section id="lateObjective" class="late-card late-objective"><h2 id="objectiveText"></h2><details class="objective-details"><summary>목표 상세</summary><p id="objectiveHint"></p><div id="progressDots" aria-label="진행 단계"><i></i><i></i><i></i></div></details><p id="objectiveSave" role="status"></p></section>
 <section id="lateQuest" class="late-card late-quest" hidden><span class="eyebrow" id="questName"></span><p id="questHint"></p></section>
 <section id="lateBossHud" class="late-card late-boss" hidden aria-label="무명 보스 전투"><span id="lateBossName"></span><div class="late-meter"><i id="lateBossHealth"></i></div><div class="late-meter hero"><i id="lateHeroHealth"></i></div><small id="lateBossNumbers"></small><h2 id="lateBossPhase"></h2><p id="lateBossMessage"></p><small id="lateBossSkills"></small></section>
 <div id="latePrompt" class="late-prompt"></div><div id="lateToast" role="status" class="late-toast" hidden></div><div class="late-controls">WASD / 방향키 이동 · E 대화·조사 · J 검격 · L 파동 · K / Space 회피<br>M 지도 · Esc 일시정지 · 진행은 행성별로 자동 저장됩니다.</div>
@@ -636,6 +656,15 @@ function harborTideVisual(status,previous,dt=0){
 function tideDescription(gates){return{sealed:'두 수문이 닫혀 있다. 항구 쪽 수압만 높아진다.',filling:'서쪽 저류지로 물이 들어간다. 오래된 벽면의 눈금이 잠긴다.',draining:'동쪽 배수로로 물이 빠진다. 물 아래에 묻혔던 되돌림 표식이 나타난다.',circulation:'물이 고이지 않고 순환한다. 중앙 보행교의 잠금이 풀렸다.'}[tideState(gates)];}
 function observeTide(state){const i=['filling','draining','circulation'].indexOf(tideState(state.gates));if(i>=0)state.observations[i]=true;return state;}
 function tideIntel(state){return state.observations.every(Boolean);}
+function harborObjectiveText(state){
+ if(state.boss.rewritten)return '쇄해 1막 완료 · 무명으로 출항하세요.';
+ if(state.boss.defeated)return '문지기의 수문에서 남은 명령을 다시 쓰세요.';
+ if(!state.introduced)return '제방지기 나루와 대화하세요.';
+ if(tideState(state.gates)==='circulation')return '보행교를 건너 북쪽 수문으로 가세요.';
+ if(state.gates[0])return '동쪽 배수 수문을 열어 주세요.';
+ if(state.gates[1])return '서쪽 저류 수문을 열어 주세요.';
+ return '서쪽 저류 수문과 동쪽 배수 수문을 여세요.';
+}
 function harborPosition(player){
  if(!Number.isFinite(player?.x)||!Number.isFinite(player?.z))return null;
  const {x,z}=player;
@@ -740,6 +769,22 @@ const LATE_PLANETS={
 
 const RELAY_TEXT={garden:{title:'유온 · 울림의 응답',test:'동일한 파동이 세 번 커진다. 세 번째가 끝나기 전에 중심으로 돌아가면 아직 공격 중이다.',question:'응답 회선을 어느 쪽으로 돌릴까?',choices:['주민에게 지금의 보호 경계를 묻는다','여행자의 기존 보호 명령을 송신한다']},sea:{title:'쇄해 · 돌아오는 응답',test:'토출 때 바깥을 지키던 홈이 회수 때 위험해진다. 흐름이 뒤집히는 순간 갈라진 원에서 E로 한 회선을 우회할 수 있다.',question:'항로의 다음 출항을 누가 정할까?',choices:['주민이 출항 여부를 답할 수 있게 한다','안전 판정을 관리핵에 계속 맡긴다']},snow:{title:'무명 · 이름 없는 응답',test:'빛만 남은 잔상은 닿지 않는다. 바닥의 자국이 실제 공격이다. 이름이나 밝기로 진위를 정하지 않는다.',question:'발신자를 판별할 수 없는 목소리는?',choices:['이름이 없어도 먼저 말을 듣는다','이름이 확인될 때까지 보류한다']}};
 
+const SNOW_EVIDENCE_ORDER=['keeper','walker','bell','footprints','archive'];
+
+function snowObjective(state){
+ if(state.ending)return {marker:'portal',text:'무명 완료 · 환성으로 이어지는 항로'};
+ if(state.boss)return {marker:'gate',text:'백면의 문에서 남은 말을 선택하세요.'};
+ if(state.compared.every(Boolean))return {marker:'gate',text:'백면의 문으로 향하세요.'};
+ const marker=SNOW_EVIDENCE_ORDER.find(id=>!state.heard.includes(id));
+ if(marker==='keeper')return {marker,text:'시온의 증언을 들으세요.'};
+ if(marker==='walker')return {marker,text:'하제의 증언을 들으세요.'};
+ if(marker){
+  const name=LATE_PLANETS.mumyeong.objects.find(o=>o.id===marker).name;
+  return {marker,text:'과거 장면 조사 · '+name};
+ }
+ return {marker:'weave',text:'기억을 겹치는 자리에서 세 장면을 대조하세요.'};
+}
+
 const ORBIT_FINAL_CALLS=[
  {title:'유온에서 온 호출',planet:'유온',voice:'“아이들이 숲길을 열어 달래요. 숲을 오래 지킨 사람들은 아직 이르다고 하고요. 어느 길부터 살펴볼지, 오늘 저녁에 함께 정하려고요.”',trace:'숲길을 다시 살피자는 제안과 조금 더 기다리자는 기록이 함께 걸려 있다. 지금 대답할 사람은 회선에 없다.'},
  {title:'쇄해에서 온 호출',planet:'쇄해',voice:'나루: “오늘 바람이면 출항을 미루고 싶어요. 그래도 제 말만으로 닻을 묶어 두진 않을 겁니다. 부두에 있는 사람들한테도 물을게요.”',trace:'부두의 바람 기록과 출항을 보류한 표지가 들어온다. 결정할 시간도 사람도 아직 남아 있다.'},
@@ -749,7 +794,7 @@ const ORBIT_FINAL_ARRIVAL=[
  '멈춘 고리 너머로 갑판의 등 하나가 켜진다. 잠깐 뒤, 조금 더 먼 자리에서도 불이 들어온다.',
  '루미: “이 자리를 쓰던 사람들도 저쪽을 보며 기다렸겠죠. 이번에는 우리도 대답이 올 때까지 기다려요.”',
  '관리핵: “서로 다른 요청이 수신되었습니다. 하나의 명령으로 정리할까요?”\n루미: “잠깐만요. 아직 한 사람도 끝까지 말하지 못했어요.”',
- '세 응답대를 찾아 중간에서 끊긴 회선을 들어 보자.'
+ '응답의 원탁으로 가서 세 회선의 목소리를 들어 보자.'
 ];
 const ORBIT_FINAL_ASSEMBLY=[
  '세 회선이 원탁으로 돌아온다. 숲과 부두에서 온 기록, 이름 칸이 비어 있는 신호가 각자의 자리에서 잠시 겹친다.',
@@ -844,7 +889,7 @@ function prepare(b,p){
  else{const a=b.cycle%2?-5:5;b.hazards=[hazard(p.x,p.z,2.6),hazard(a,-60,3,false),hazard(-a,-68,3,false)];if(b.planet==='hwanseong'&&b.patterns.snow!=='trace')b.hazards.push(hazard(0,-57,2.8,false));}
 }
 function setPhase(b,phase){b.phase=phase;b.time=0;}
-function latePhaseText(b){const n=b.pattern==='garden'?'유온 · 삼박':b.pattern==='sea'?'쇄해 · 역류':b.pattern==='answer'?'마지막 호출 · '+(b.step+1)+' / 3':'무명 · 잔상';return b.phase==='announce'?n+' / 준비':b.phase==='warn'?n+' / 바닥 자국을 보세요':b.phase==='strike'?'공격 중 · 원 밖으로':b.phase==='returnWarn'?'회수 예고 · 안전한 홈이 바뀐다':b.phase==='returnStrike'?'역류 · 갈라진 원에서 우회':b.phase==='open'?'명령핵 노출 · 지금 공격':b.phase==='won'?'명령 정지':b.phase==='trialWon'?'응답 시험 완료':b.phase==='lost'?'항로로 돌아갑니다':'';}
+function latePhaseText(b){const n=b.pattern==='garden'?'유온 · 삼박':b.pattern==='sea'?'쇄해 · 역류':b.pattern==='answer'?'마지막 호출 · '+(b.step+1)+' / 3':'무명 · 잔상';return b.phase==='announce'?n+' / 준비':b.phase==='warn'?n+' / 바닥 자국을 보세요':b.phase==='strike'?'공격 중 · 원 밖으로':b.phase==='returnWarn'?'회수 예고 · 안전한 홈이 바뀐다':b.phase==='returnStrike'?'역류 · 갈라진 원에서 우회':b.phase==='open'?(b.trial?'공격 종료 · 잠시 후 시험 완료':'명령핵 노출 · 지금 공격'):b.phase==='won'?'명령 정지':b.phase==='trialWon'?'응답 시험 완료':b.phase==='lost'?'항로로 돌아갑니다':'';}
 function hurt(b,p,h){if(!h.real||b.inv>0||distance(p,h)>h.r)return;b.hero=Math.max(0,b.hero-18);b.inv=.85;if(b.hero===0){b.active=false;setPhase(b,'lost');}}
 function fire(b,p){for(const h of b.hazards){if(!h.fired){h.fired=true;hurt(b,p,h);if(!b.active)break;}}}
 function tickLateBoss(b,p,dt){
@@ -861,7 +906,7 @@ function tickLateBoss(b,p,dt){
   else setPhase(b,'open');
  }else if(b.phase==='returnWarn'&&b.time>=2.6){if(b.diverted)b.hazards=b.hazards.filter(h=>h.x!==-6);setPhase(b,'returnStrike');fire(b,p);}
  else if(b.phase==='returnStrike'&&b.time>=.35)setPhase(b,'open');
- else if(b.phase==='open'&&b.time>=(b.diverted?6.6:b.finalPass?5.6:4.1)){
+ else if(b.phase==='open'&&b.time>=(b.trial ? .7 : b.diverted?6.6:b.finalPass?5.6:4.1)){
   if(b.trial){b.active=false;setPhase(b,'trialWon');}else{b.cycle++;b.pattern=patternFor(b);setPhase(b,'announce');}
  }
 }
@@ -876,7 +921,7 @@ function hitLateBoss(b,p,kind){
  if(b.hp===0){b.active=false;setPhase(b,'won');}return true;
 }
 function dashLateBoss(b){if(!b.active||b.dash>0)return false;b.dash=1.15;b.dashing=.19;b.inv=Math.max(b.inv,.3);return true;}
-function divertLateBoss(b,p,knows){if(!b.active||!knows||b.phase!=='returnWarn'||distance(p,LATE_DEVICE)>3.1||b.diverted)return false;b.diverted=true;b.message='逆流 우회 · 서쪽 홈이 열리고 노출이 길어집니다.';return true;}
+function divertLateBoss(b,p,knows){if(!b.active||!knows||b.phase!=='returnWarn'||distance(p,LATE_DEVICE)>3.1||b.diverted)return false;b.diverted=true;b.message=b.trial?'역류 우회 · 서쪽 홈이 열렸습니다.':'역류 우회 · 서쪽 홈이 열리고 노출이 길어집니다.';return true;}
 
 const LATE_TAU=Math.PI*2;
 function lateBall(g,x,y,z,rx,ry,rz,col,spin=0,n=12){
@@ -1070,15 +1115,17 @@ function lateOrbitReplySounds(notes=[[587,.03,.045,.4],[880,.72,.045,.4]]){
   }
  }catch{/* The text and lights also carry the response. */}
 }
-function lateOrbitCall(index){
+function lateOrbitCall(index,after){
  const call=ORBIT_FINAL_CALLS[index],received=lateJourney().completed[index];
  lateTalk(call.title,[received?call.voice:call.trace],()=>{
-  if(recordFinalSignal(lateState,index)&&lateState.finalSignals.every(Boolean))lateToast('세 회선을 확인했습니다. 응답의 원탁으로 돌아가세요.');
+  recordFinalSignal(lateState,index);
+  if(after)after();
+  else if(lateState.finalSignals.every(Boolean))lateToast('세 회선을 확인했습니다. 응답의 원탁으로 돌아가세요.');
  },null,'INCOMING RESPONSE');
 }
 function lateOrbitAssembly(){
- const missing=ORBIT_FINAL_CALLS.filter((_,i)=>!lateState.finalSignals[i]).map(call=>call.planet);
- if(missing.length){lateTalk('응답의 원탁',['아직 끝까지 확인하지 못한 회선이 남아 있다.\n'+missing.join(' · ')]);return;}
+ const next=lateState.finalSignals.indexOf(false);
+ if(next!==-1){lateOrbitCall(next,lateOrbitAssembly);return;}
  orbitConvergence=lateClock;
  lateOrbitReplySounds([[196,.08,.042,1.22],[293.66,.34,.032,1.12],[392,.68,.028,1.02]]);
  lateTalk('환성 · 돌아온 목소리',ORBIT_FINAL_ASSEMBLY,lateFinalChoice,null,'THE LAST RESPONSE');
@@ -1105,9 +1152,9 @@ function lateOrbitInteract(o){
   ],null,[{label:'항로를 살펴보기',action:lateTravelMenu},{label:'지금의 응답을 듣고 떠나기',action:()=>{}}]);return;
  }
  if(o.id==='gate'){
-  if(!canEnterLateBoss(lateState)){lateTalk('최초 명령의 관리핵',['세 응답대가 아직 동기화되지 않았다. 유온·쇄해·무명의 반응 시험을 직접 통과하자.','세 시험 모두 공격을 피하고 빈틈이 끝날 때까지 버티면 완료된다. 시험 중 기록을 잃지 않는다.']);return;}
+  if(!canEnterLateBoss(lateState)){lateTalk('최초 명령의 관리핵',['세 응답대가 아직 동기화되지 않았다. 유온·쇄해·무명의 반응 시험을 직접 통과하자.','세 시험 모두 한 차례의 공격을 견디면 완료된다. 시험 중 기록을 잃지 않는다.']);return;}
   if(lateState.boss){
-   if(lateOrbitFinale())lateTalk('최초 명령의 관리핵',['최종 입력 회선이 응답의 원탁으로 돌아가고 있다. 갑판 반대편의 목소리를 따라가자.']);
+   if(lateOrbitFinale())lateTalk('최초 명령의 관리핵',['세 회선이 응답의 원탁으로 이어진다. 원탁으로 가서 돌아온 목소리를 듣자.']);
    else lateFinalChoice();
    return;
   }
@@ -1649,11 +1696,10 @@ function lateDraw(alpha=1,dt=1/60){
 function lateMapDraw(){
  const c=lateEl('lateMap').getContext('2d');if(!c)return;c.clearRect(0,0,180,180);c.fillStyle=isSnow?'#213a5077':'#161a3488';c.beginPath();c.arc(90,90,83,0,Math.PI*2);c.fill();
  const point=(x,z)=>[90+x*2.4,24+(z+46)*2.04];c.strokeStyle='#c2d9dd33';c.beginPath();c.moveTo(...point(0,16));c.lineTo(...point(0,-44));c.stroke();
- const finale=lateOrbitFinale();
+ const target=isSnow?snowObjective(lateState).marker:lateOrbitFinale()?'assembly':null;
  for(const o of lateConfig.objects){
   if(o.kind==='secret'||o.kind==='portal'&&!lateState.ending)continue;
-  const[x,y]=point(o.x,o.z),index=orbitRelays.indexOf(o.id);
-  const pending=finale&&(index>=0&&!lateState.finalSignals[index]||o.id==='assembly'&&lateState.finalSignals.every(Boolean));
+  const[x,y]=point(o.x,o.z),pending=o.id===target;
   c.fillStyle=pending?'#ffe396':o.kind==='npc'?'#e3d2a8':lateState.heard.includes(o.id)?'#9bcfc7':'#bedce6';
   c.beginPath();c.arc(x,y,pending?5:o.kind==='gate'?4:2.6,0,Math.PI*2);c.fill();
  }
@@ -1671,12 +1717,25 @@ function lateUpdateHUD(){
   if(window.parent!==window)window.parent.postMessage({type:'recommand-orbit-score',chapter:latePlanet,level:score},'*');
  }
  lateEl('latePractice').hidden=!lateState.boss||arena;lateSet('latePause',latePaused?'계속하기':'일시정지');
- if(arena){const b=lateArena;lateSet('lateBossName',b.trial?RELAY_TEXT[b.trial].title+' · 반응 시험':lateConfig.boss);lateEl('lateBossHealth').style.width=(b.hp/b.max*100)+'%';lateEl('lateHeroHealth').style.width=b.hero+'%';lateSet('lateBossNumbers',b.trial?'노출 종료까지 생존 · 여행자 '+b.hero+' / 100':b.hp+' / '+b.max+' · 여행자 '+b.hero+' / 100');lateSet('lateBossPhase',latePhaseText(b));lateSet('lateBossMessage',b.trial?'공격할 필요 없이 반응 한 주기를 피하면 시험을 통과합니다.':b.message||'바닥에 자국이 남는 원을 피하고, 명령핵이 열릴 때 공격하세요.');lateSet('lateBossSkills','J 검격 · L 파동 '+(b.wave>0?b.wave.toFixed(1)+'초':'준비')+' · K 회피 '+(b.dash>0?b.dash.toFixed(1)+'초':'준비'));lateSet('latePrompt',distance(latePlayer,LATE_DEVICE)<3.1?'E · 갈라진 원 / 회수 예고 때 우회':'');return;}
+ if(arena){
+  const b=lateArena,dodge='K 회피 '+(b.dash>0?b.dash.toFixed(1)+'초':'준비');
+  lateSet('lateBossName',b.trial?RELAY_TEXT[b.trial].title+' · 반응 시험':lateConfig.boss);
+  lateEl('lateBossHealth').parentElement.hidden=!!b.trial;
+  lateEl('lateBossHealth').style.width=(b.hp/b.max*100)+'%';
+  lateEl('lateHeroHealth').style.width=b.hero+'%';
+  lateSet('lateBossNumbers',(b.trial?'':b.hp+' / '+b.max+' · ')+'여행자 '+b.hero+' / 100');
+  lateSet('lateBossPhase',latePhaseText(b));
+  lateSet('lateBossMessage',b.message||(b.trial?'바닥 자국을 보고 한 차례의 공격을 피하세요.':'바닥에 자국이 남는 원을 피하고, 명령핵이 열릴 때 공격하세요.'));
+  lateSet('lateBossSkills',b.trial?dodge:'J 검격 · L 파동 '+(b.wave>0?b.wave.toFixed(1)+'초':'준비')+' · '+dodge);
+  lateSet('latePrompt',b.phase==='returnWarn'&&!b.diverted&&distance(latePlayer,LATE_DEVICE)<3.1?'E · 갈라진 원 / 회수 예고 때 우회':'');
+  return;
+ }
  let objective,hint;
- if(isSnow){objective=lateState.ending?'무명 완료 · 환성으로 이어지는 항로':lateState.boss?'백면의 문에서 남은 말을 선택하세요.':lateState.compared.every(Boolean)?'백면의 문으로 향하세요.':lateState.heard.length>=2?'증언과 장면을 기억의 자리에서 대조하세요.':'시온과 하제의 증언을 들어 보세요.';hint='증언 '+lateState.heard.filter(x=>['keeper','walker'].includes(x)).length+' / 2 · 과거 장면 '+lateState.heard.filter(x=>!['keeper','walker'].includes(x)).length+' / 3\n대조 '+lateState.compared.filter(Boolean).length+' / 3';}
- else if(finale){objective=received===3?'응답의 원탁에서 마지막 결정을 내리세요.':'세 응답대에서 돌아온 목소리를 확인하세요.';hint='마지막 수신 '+received+' / 3';}
+ if(isSnow){objective=snowObjective(lateState).text;hint='증언 '+lateState.heard.filter(x=>['keeper','walker'].includes(x)).length+' / 2 · 과거 장면 '+lateState.heard.filter(x=>!['keeper','walker'].includes(x)).length+' / 3\n대조 '+lateState.compared.filter(Boolean).length+' / 3';}
+ else if(finale){objective=received===3?'응답의 원탁에서 마지막 결정을 내리세요.':'응답의 원탁에서 돌아온 목소리를 들으세요.';hint='마지막 수신 '+received+' / 3';}
  else{const j=lateJourney();objective=lateState.ending?'환성 완료 · 내일을 위한 열린 항로':lateState.relays.every(Boolean)?'최초 명령의 관리핵으로 향하세요.':'세 응답대에서 앞선 명령의 반응을 시험하세요.';hint='반응 시험 '+lateState.relays.filter(Boolean).length+' / 3 · 응답 회선 '+orbitRelays.filter((k,i)=>j[k]&&lateState.invited[i]).length+' / 3\n현재 기록을 바꾸면 귀환 후 반응에도 반영됩니다.';}
- lateSet('objectiveText',objective);lateSet('objectiveHint',hint+(lateSaveError?'\n자동 저장 불가 · 진행 보관을 사용하세요.':''));
+ lateSet('objectiveText',objective);lateSet('objectiveHint',hint);
+ lateSet('objectiveSave',lateSaveError?'자동 저장 불가 · 진행 보관을 사용하세요.':'');
  [...lateEl('progressDots').children].forEach((e,i)=>e.classList.toggle('done',(isSnow?lateState.compared:finale?lateState.finalSignals:lateState.relays)[i]));
  lateSet('questName',isSnow?'누구도 부르지 않은 이름':'내일을 위한 빈 의자');lateSet('questHint',isSnow?(lateState.asked?'작은 종의 약속 · 오늘의 대답을 기억한다.':'루미에게 어디에 머물고 싶은지 물어보자.'):'“내일은 또 물어봐 줘요.”');
  const o=lateNearest();lateSet('latePrompt',lateDialogue||lateOverlay?'':o?'E · '+o.name:'');lateMapDraw();
@@ -1739,7 +1798,7 @@ for(const b of document.querySelectorAll('[data-late-key]')){
 document.querySelector('[data-previous]').onclick=e=>{e.preventDefault();lateTravel(lateConfig.previous);};
 addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();if(e.target?.tagName==='INPUT')return;if(lateDialogue&&e.repeat&&(k==='enter'||k===' ')){e.preventDefault();return;}
- if(['BUTTON','A'].includes(e.target?.tagName)&&['enter',' '].includes(k))return;
+ if(['BUTTON','A','SUMMARY'].includes(e.target?.tagName)&&['enter',' '].includes(k))return;
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;
  if(k==='escape'){
   if(lateImportPending){lateImportPending=null;lateEl('lateImportChoices').replaceChildren();return;}

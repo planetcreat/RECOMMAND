@@ -30,6 +30,15 @@ export function harborTideVisual(status,previous,dt=0){
 export function tideDescription(gates){return{sealed:'두 수문이 닫혀 있다. 항구 쪽 수압만 높아진다.',filling:'서쪽 저류지로 물이 들어간다. 오래된 벽면의 눈금이 잠긴다.',draining:'동쪽 배수로로 물이 빠진다. 물 아래에 묻혔던 되돌림 표식이 나타난다.',circulation:'물이 고이지 않고 순환한다. 중앙 보행교의 잠금이 풀렸다.'}[tideState(gates)];}
 export function observeTide(state){const i=['filling','draining','circulation'].indexOf(tideState(state.gates));if(i>=0)state.observations[i]=true;return state;}
 export function tideIntel(state){return state.observations.every(Boolean);}
+export function harborObjectiveText(state){
+ if(state.boss.rewritten)return '쇄해 1막 완료 · 무명으로 출항하세요.';
+ if(state.boss.defeated)return '문지기의 수문에서 남은 명령을 다시 쓰세요.';
+ if(!state.introduced)return '제방지기 나루와 대화하세요.';
+ if(tideState(state.gates)==='circulation')return '보행교를 건너 북쪽 수문으로 가세요.';
+ if(state.gates[0])return '동쪽 배수 수문을 열어 주세요.';
+ if(state.gates[1])return '서쪽 저류 수문을 열어 주세요.';
+ return '서쪽 저류 수문과 동쪽 배수 수문을 여세요.';
+}
 function harborPosition(player){
  if(!Number.isFinite(player?.x)||!Number.isFinite(player?.z))return null;
  const {x,z}=player;
