@@ -5,10 +5,10 @@ import {Renderer,Geometry} from './engine.js';
 import {SoftwareRenderer} from './software.js';
 import {WorldArt,UI_CANVAS_FONT,whenUiFontReady} from './art.js';
 import {CombatVFX,combatSpritePose} from './vfx.js';
-import {clamp,distance,normalize,resolveMove,MotionPresenter,CharacterMotor,FixedStepClock,motionTelemetry} from './math.js';
+import {clamp,distance,normalize,resolveMove,MotionPresenter,CharacterMotor,FixedStepClock,RenderCadence,runVisibleFrames,motionTelemetry} from './math.js';
 import {LATE_PLANETS,RELAY_TEXT} from './late-story.js';
 import {LATE_KEYS,newLateState,decodeLate,noteEvidence,reconstruct,canEnterLateBoss,canWitness,journeySummary,canShare,loadLate,writeLate} from './late-state.js';
-import {LATE_BOSS_CENTER,LATE_DEVICE,ORBIT_FINAL_ANCHORS,createLateBoss,tickLateBoss,hitLateBoss,dashLateBoss,divertLateBoss,latePhaseText} from './late-combat.js';
+import {LATE_BOSS_CENTER,LATE_DEVICE,ORBIT_FINAL_ANCHORS,createLateBoss,tickLateBoss,hitLateBoss,dashLateBoss,divertLateBoss,latePhaseText,lateWarnDuration} from './late-combat.js';
 import {makeLateBossModel} from './late-models.js';
 
 const lateEl=id=>document.getElementById(id),latePlanet=document.documentElement.dataset.planet,lateConfig=LATE_PLANETS[latePlanet],isSnow=latePlanet==='mumyeong';
@@ -690,9 +690,18 @@ function lateArenaDraw(){
  const d=LATE_DEVICE;g.cone(d.x,.1,d.z,.65,.8,[.57,.55,.54],7,.42);g.ring(d.x,.14,d.z,1.3,b.diverted?[.4,.94,.78]:[.87,.74,.46],32,.09,.35,Math.PI*2-.35);
  if(['warn','strike','returnWarn','returnStrike'].includes(b.phase))for(const h of b.hazards){
   const attacking=b.phase==='strike'||b.phase==='returnStrike';
+  if(h.halfWidth){
+   const left=h.x-h.halfWidth,right=h.x+h.halfWidth,far=h.z-h.halfLength,near=h.z+h.halfLength;
+   const tint=attacking?[1,.7,.47]:[.73,.63,.91];
+   g.quad([left,.155,far],[right,.155,far],[right,.155,near],[left,.155,near],attacking?[.7,.37,.28]:[.28,.25,.43]);
+   for(const x of [left,right-.12])g.quad([x,.173,far],[x+.12,.173,far],[x+.12,.173,near],[x,.173,near],tint);
+   const progress=attacking?1:clamp(b.time/lateWarnDuration(b),0,1),z=far+(near-far)*progress;
+   g.quad([left,.18,z-.19],[right,.18,z-.19],[right,.18,z],[left,.18,z],tint);
+   continue;
+  }
   if(!h.real){for(let i=0;i<8;i++)g.ring(h.x,2.1+Math.sin(lateClock*2)*.2,h.z,h.r,[.8,.88,.96],24,.04,i*Math.PI/4,i*Math.PI/4+.3);continue;}
   g.disc(h.x,.09,h.z,.42,[.19,.37,.51],20);g.ring(h.x,.17,h.z,h.r,attacking?[1,.48,.35]:b.pattern==='snow'||b.pattern==='echo'?[.24,.62,.91]:[.95,.65,.42],48,attacking?.2:.1);
-  const fraction=b.phase==='returnWarn'?b.time/2.6:b.time/1.65;
+  const fraction=attacking?1:b.time/lateWarnDuration(b);
   if(!attacking)g.ring(h.x,.18,h.z,Math.max(.1,h.r*clamp(fraction,0,1)),[.67,.82,.9],32,.045);
   else for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.cone(h.x+Math.cos(a)*h.r,.15,h.z+Math.sin(a)*h.r,.1,1.1,[.64,.85,.97],5);}
  }
@@ -852,13 +861,13 @@ lateEl('lateWorld').addEventListener('webglcontextlost',e=>{e.preventDefault();l
 if(!lateLoad.state)lateEl('lateContinue').hidden=true;
 lateSet('saveNotice',lateLoad.error?'기록 확인: '+lateLoad.error+'\n기존 원본은 삭제하지 않았습니다. 상단 진행 보관에서 원본을 남길 수 있습니다.':lateLoad.state?(lateLoad.source==='backup'?'이전 자동 저장을 발견했습니다. 기억 이어가기로 복구합니다.':'이 행성의 저장된 여정을 발견했습니다.'):'이 주소에 저장된 '+lateConfig.name+' 기록이 없습니다. 앞선 행성의 기록은 유지됩니다.');
 lateUpdateHUD();
-const lateSimulationClock=new FixedStepClock();let latePrevious=performance.now();
-function lateLoop(now){
- const step=lateSimulationClock.advance((now-latePrevious)/1000,lateTick),dt=step.dt;latePrevious=now;
- lateDraw(step.alpha,dt);
- if((lateHUDClock+=dt)>=.1){lateHUDClock=0;lateUpdateHUD();}
- requestAnimationFrame(lateLoop);
-}
-requestAnimationFrame(lateLoop);window.dispatchEvent(new Event('recommand-ready'));
+const lateSimulationClock=new FixedStepClock(),lateRender=new RenderCadence();
+runVisibleFrames((now,elapsed)=>{
+ const step=lateSimulationClock.advance(elapsed,lateTick);
+ const dt=lateRender.take(now,!lateStarted||latePaused||lateOverlay?10:lateDialogue?30:60);
+ if(dt)lateDraw(step.alpha,dt);
+ if((lateHUDClock+=step.dt)>=.1){lateHUDClock=0;lateUpdateHUD();}
+});
+window.dispatchEvent(new Event('recommand-ready'));
 
 if(window.parent&&window.parent!==window)backupCanSave=installBackupBridge({window,parent:window.parent,chapter:latePlanet,flush:()=>!lateStarted||lateSave(),pause:()=>{const previous=latePaused;latePaused=true;lateKeys.clear();return previous;},resume:previous=>{latePaused=previous;lateKeys.clear();}});

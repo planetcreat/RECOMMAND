@@ -5,9 +5,9 @@ import {WorldArt,visualTerrain,UI_CANVAS_FONT,whenUiFontReady} from './art.js';
 import {makeBossModel} from './boss-models.js';
 import {SoftwareRenderer} from './software.js';
 import {CombatVFX,combatSpritePose} from './vfx.js';
-import {clamp,normalize,resolveMove,seeded,distance,MotionPresenter,CharacterMotor,FixedStepClock,motionTelemetry} from './math.js';
+import {clamp,normalize,resolveMove,seeded,distance,MotionPresenter,CharacterMotor,FixedStepClock,RenderCadence,runVisibleFrames,motionTelemetry} from './math.js';
 import {TIDE_SAVE_KEY,TIDE_INITIAL,HARBOR_START,HARBOR_LIMITS,tideState,harborTideVisual,tideDescription,observeTide,tideIntel,harborObjectiveText,loadTide,writeTide,SWAEHAE_SCENES,boatAction,tickBoat,boatPosition,boatHint} from './tide.js';
-import {BELROK,createBelrok,startBelrok,tickBelrok,hitBelrok,dashBelrok,divertBelrok,belrokPhaseText,BELROK_CLUE,BELROK_ENDING} from './belrok.js';
+import {BELROK,BELROK_PHASES,createBelrok,startBelrok,tickBelrok,hitBelrok,dashBelrok,divertBelrok,belrokPhaseText,BELROK_CLUE,BELROK_ENDING} from './belrok.js';
 const el=id=>document.getElementById(id);
 let seaRenderer;
 if(document.documentElement?.dataset?.qaRenderer!=='software'){
@@ -232,7 +232,19 @@ function drawBelrokArena(alpha){
  const d=BELROK.device;g.cone(d.x,.2,d.z,.7,1.1,[.57,.56,.4],7,.5);g.ring(d.x,.22,d.z,1.4,b.diverted?[.4,.95,.8]:[.92,.77,.41],32,.1,.35,Math.PI*2-.35);
  // Broken-circle mark is shared with the repaired paper-boat channel.
  g.ring(d.x,1.32,d.z,.6,[.96,.87,.57],28,.1,.35,Math.PI*2-.35);
- for(const h of b.hazards){if(h.done)continue;g.ring(h.x,.24,h.z,h.r,b.diverted&&b.phase==='back'?[.3,.85,.72]:[1,.4,.24],40,.09);if(b.phase.endsWith('Warn')){const t=b.time/({outWarn:1.8,returnWarn:2.8,lockWarn:1.5}[b.phase]);g.ring(h.x,.245,h.z,Math.max(.1,h.r*t),[.86,.64,.36],32,.045);}}
+ for(const h of b.hazards){
+  if(h.done)continue;
+  const warning=b.phase.endsWith('Warn'),waiting=warning&&h.at>0||!warning&&b.time<h.at;
+  const tint=b.diverted&&b.phase==='back'?[.3,.85,.72]:waiting?[.86,.68,.43]:[1,.4,.24];
+  const r=h.r+.35;
+  g.ring(h.x,.24,h.z,r,tint,40,waiting?.08:.13);
+  if(warning||waiting){
+   const warningPhase=warning?b.phase:b.phase==='out'?'outWarn':'lockWarn';
+   const duration=BELROK_PHASES[warningPhase][1];
+   const progress=(b.time+(warning?0:duration))/(duration+h.at);
+   g.ring(h.x,.245,h.z,Math.max(.1,r*progress),tint,32,.055);
+  }
+ }
  if(b.phase==='returnWarn')for(let i=0;i<6;i++){const a=i*Math.PI/3+seaClock;g.cone(Math.cos(a)*2,3.2+Math.sin(a*3)*.3,-54+Math.sin(a)*2,.12,.5,[.3,.85,.95],5);}
  seaRenderer.drawDynamic(g);seaVFX.draw(seaEffects,[],seaClock);
  seaRenderer.drawDynamic(makeBossModel('belrok',0,0,-54,seaClock,b,seaSoft));drawSeaHero(alpha,b.invul);seaRenderer.finish();
@@ -372,7 +384,11 @@ el('seaPractice').onclick=()=>{if(!seaState.boss.defeated||seaArena||seaDialog||
 el('chapterPause').onclick=pauseSea;el('chapterNext').onclick=seaAdvance;el('chapterInteract').onclick=seaInteract;
 for(const b of document.querySelectorAll('[data-sea-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);seaKeys.add(b.dataset.seaKey);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>seaKeys.delete(b.dataset.seaKey);}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(seaDialog&&e.repeat&&(k==='enter'||k===' ')){e.preventDefault();return;}if(['BUTTON','A','SUMMARY'].includes(e.target?.tagName)&&['enter',' '].includes(k))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;if(k==='escape'){pauseSea();return;}if(seaPaused)return;if(k==='e'||k==='enter'&&seaDialog){seaInteract();return;}if(seaDialog)return;seaKeys.add(k);if(seaArena&&(k==='k'||k===' '))dashBelrok(seaBoss);if(k==='j')seaAttack('slash');if(k==='l')seaAttack('wave');});addEventListener('keyup',e=>seaKeys.delete(e.key.toLowerCase()));addEventListener('blur',seaBlur);document.addEventListener('visibilitychange',()=>{if(document.hidden){seaKeys.clear();seaPauseInBackground();saveSea();}});addEventListener('pagehide',saveSea);
-const seaSimulationClock=new FixedStepClock();let seaPrevious=performance.now();function seaLoop(now){const step=seaSimulationClock.advance((now-seaPrevious)/1000,seaTick);seaPrevious=now;seaDraw(step.alpha,step.dt);requestAnimationFrame(seaLoop);}requestAnimationFrame(seaLoop);
+const seaSimulationClock=new FixedStepClock(),seaRender=new RenderCadence();
+runVisibleFrames((now,elapsed)=>{
+ const step=seaSimulationClock.advance(elapsed,seaTick),dt=seaRender.take(now,seaPaused?10:seaDialog?30:60);
+ if(dt)seaDraw(step.alpha,dt);
+});
 if(!seaState.arrival)seaTalk('쇄해 · 닫힌 길의 바다',SWAEHAE_SCENES.arrival,()=>{seaState.arrival=true;saveSea();});
 window.recommandSea={snapshot:()=>JSON.parse(JSON.stringify({state:seaState,player:seaPlayer,paused:seaPaused,tide:tideState(seaState.gates),vfxReady:seaVFX.ready,backend:seaRenderer.backend}))};
 

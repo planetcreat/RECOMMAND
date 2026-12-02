@@ -1,6 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CharacterMotor,FixedStepClock,resolveMove} from '../dist/math.js';
+import vm from 'node:vm';
+import {CharacterMotor,FixedStepClock,RenderCadence,resolveMove,runVisibleFrames} from '../dist/math.js';
+
+test('render cadence limits 165 Hz without changing fixed simulation steps',()=>{
+ for(const rate of [10,30,60]){
+  const render=new RenderCadence(),simulation=new FixedStepClock();
+  let frames=0,ticks=0;
+  for(let i=0;i<1650;i++){
+   simulation.advance(1/165,()=>ticks++);
+   if(render.take(i*1000/165,rate))frames++;
+  }
+  assert.equal(frames,rate*10);
+  assert.equal(ticks,600);
+  assert(render.take(20000,rate)<=.1);
+ }
+});
+
+test('hiding the page cancels the visible frame loop and resumes without a catch-up step',()=>{
+ const pending=new Map(),frames=[];
+ let id=0,onVisibility;
+ const document={hidden:false,addEventListener:(event,callback)=>{assert.equal(event,'visibilitychange');onVisibility=callback;}};
+ const context={document,onFrame:(now,dt)=>frames.push([now,dt]),requestAnimationFrame:callback=>{
+  pending.set(++id,callback);return id;
+ },cancelAnimationFrame:id=>pending.delete(id)};
+ vm.runInNewContext('('+runVisibleFrames.toString()+')(onFrame)',context);
+ const step=now=>{
+  assert.equal(pending.size,1);
+  const [id,callback]=pending.entries().next().value;
+  pending.delete(id);callback(now);
+ };
+ step(10);step(30);
+ document.hidden=true;onVisibility();assert.equal(pending.size,0);
+ document.hidden=false;onVisibility();onVisibility();
+ step(60000);step(60020);
+ assert.deepEqual(frames,[[10,0],[30,.02],[60000,0],[60020,.02]]);
+});
 
 test('swept circle cannot tunnel through a thin obstacle at dash speed',()=>{
  const p=resolveMove({x:-5,z:0},10,0,[{x:0,z:0,r:.15}]);

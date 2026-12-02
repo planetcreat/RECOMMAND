@@ -3,8 +3,8 @@ import {installBackupBridge,chapterSaveGuard,CHAPTER_SAVE_CONFLICT} from './back
 import {Renderer,Geometry} from './engine.js';
 import {SoftwareRenderer} from './software.js';
 import {snapshot,decode} from './save.js';
-import {PLANETS,BOSS,SCOUT,OLD_SURVEY,ECHO_SITES,canOfferSurvey,beginPulseSequence,advancePulseSequence} from './content.js';
-import {clamp,distance,normalize,inSector,resolveMove,seeded,MotionPresenter,CharacterMotor,FixedStepClock,motionTelemetry} from './math.js';
+import {PLANETS,BOSS,SCOUT,OLD_SURVEY,ECHO_SITES,canOfferSurvey,beginPulseSequence,advancePulseSequence,guardianPulseInner} from './content.js';
+import {clamp,distance,normalize,inSector,resolveMove,seeded,MotionPresenter,CharacterMotor,FixedStepClock,RenderCadence,runVisibleFrames,motionTelemetry} from './math.js';
 import {canRewrite,discoveredTriggers} from './story.js';
 import {CombatVFX,combatSpritePose} from './vfx.js';
 import {decorateGarden,buildGardenRoad} from './environment.js';
@@ -57,7 +57,7 @@ function save(){
 }
 function applySave(data){
  state=data.state;Object.assign(player,data.player);player.inv=1;player.attack=player.dash=player.skill=player.dashTime=0;keys.clear();effects.length=particles.length=0;journal=data.journal;
- for(const e of enemies){Object.assign(e,data.enemies.find(v=>v.id===e.id));e.wind=0;e.sequence=false;e.pulse=0;e.cd=1;e.hit=0;if(obstacles.some(o=>distance(e,o)<=o.r+.42)){e.x=e.home.x;e.z=e.home.z;}}
+ for(const e of enemies){Object.assign(e,data.enemies.find(v=>v.id===e.id));e.wind=0;e.sequence=false;e.pulse=0;e.pulseCycles=0;e.cd=1;e.hit=0;if(obstacles.some(o=>distance(e,o)<=o.r+.42)){e.x=e.home.x;e.z=e.home.z;}}
  if(obstacles.some(o=>distance(player,o)<=o.r+.42)){player.x=0;player.z=7;}
 }
 let restoreFailure='';
@@ -200,7 +200,7 @@ function takeDamage(n,fromGuardian=false){
  Object.assign(player,respawn,{hp:100,dashTime:0,inv:1.5});
  keys.clear();effects.length=0;
  boss.hp=state.boss?0:boss.max;
- for(const e of enemies){e.x=e.home.x;e.z=e.home.z;e.wind=0;e.sequence=false;e.pulse=0;e.cd=1;}
+ for(const e of enemies){e.x=e.home.x;e.z=e.home.z;e.wind=0;e.sequence=false;e.pulse=0;e.pulseCycles=0;e.cd=1;}
  toast(fromGuardian?'수호자 앞 쉼터에서 다시 일어났습니다. 준비되면 재도전하세요.':'관문이 당신을 불러냈다. 기억은 사라지지 않았다.');
  save();
 }
@@ -338,14 +338,20 @@ function tick(dt){
  for(const e of enemies){
  if(e.hp<=0)continue;e.hit=Math.max(0,e.hit-dt);if(e===boss&&!state.seals.every(Boolean))continue;
  e.cd=Math.max(0,e.cd-dt);const d=distance(player,e),isBoss=e===boss,range=isBoss?BOSS.engageRange:1.6;
+ const inGuardianRest=isBoss&&distance(player,guardianRest)<2;
  if(isBoss){
- if(advancePulseSequence(e,dt,radius=>{effects.push({kind:'enemy',boss:true,pulse:e.pulse,x:e.x,z:e.z,life:.6,max:.6,r:radius});if(distance(player,e)<=radius)takeDamage(BOSS.damage,true);}))continue;
- if(e.cd>0)continue;if(d<range){beginPulseSequence(e);continue;}
+ if(inGuardianRest){e.sequence=false;e.wind=0;}
+ if(advancePulseSequence(e,dt,(radius,inner)=>{
+  effects.push({kind:'enemy',boss:true,x:e.x,z:e.z,life:.6,max:.6,r:radius,inner});
+  const range=distance(player,e);
+  if(range>=inner&&range<=radius)takeDamage(BOSS.damage,true);
+ }))continue;
+ if(e.cd>0)continue;if(!inGuardianRest&&d<range){beginPulseSequence(e);continue;}
  }else{
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){effects.push({kind:'enemy',variant:e.type,angle:Math.atan2(player.z-e.z,player.x-e.x),x:e.x,z:e.z,life:.48,max:.48,r:range});if(distance(player,e)<=range)takeDamage(10);e.cd=1.5;}continue;}
  if(d<range&&e.cd<=0){e.wind=.48;continue;}
  }
- const chase=d<(isBoss?18:10)&&distance(player,e.home)<(isBoss?25:15);
+ const chase=!inGuardianRest&&d<(isBoss?18:10)&&distance(player,e.home)<(isBoss?25:15);
  const target=chase?player:e.home,n=normalize(target.x-e.x,target.z-e.z);
  if(distance(target,e)>(chase?range*.85:.25)){const pos=resolveMove(e,n.x*(isBoss?2.2:2.8)*dt,n.z*(isBoss?2.2:2.8)*dt,obstacles);e.x=pos.x;e.z=pos.z;}
  }
@@ -358,6 +364,7 @@ function updateHUD(){
  $('backend').textContent=R.backend==='software'?'호환 모드 · CPU 3D':'WebGL · GPU 3D';
  $('sideQuest').classList.toggle('hidden',!state.sidequest);$('sideQuestText').textContent=state.intel?'오르문의 관측을 발견 기록에 남겼다.':'진동목을 조사하고 이온에게 돌아가자. ('+state.echoes.filter(Boolean).length+'/2)';
  $('bossInfo').classList.toggle('hidden',!(boss.hp>0&&state.seals.every(Boolean)&&distance(player,boss)<23));$('bossName').textContent=BOSS.name;$('bossHealth').style.width=boss.hp/boss.max*100+'%';
+ $('bossRhythm').textContent=boss.sequence?(boss.pulse+1)+' / 3 · '+(guardianPulseInner(boss)?'두 테두리 사이가 울립니다':'바닥 파동이 다가옵니다'):'';
 
  $('health').style.width=player.hp+'%';$('hpText').textContent=Math.ceil(player.hp)+' / 100';$('level').textContent='Lv. '+(1+Math.floor(player.xp/60));$('xp').style.width=(player.xp%60)/60*100+'%';
  $('cdAttack').style.width=player.attack/.38*100+'%';$('cdDash').style.width=player.dash/1.6*100+'%';$('cdSkill').style.width=player.skill/5*100+'%';
@@ -366,7 +373,8 @@ function updateHUD(){
  $('questText').textContent=state.complete?'쇄해로 떠나거나 유온을 더 둘러보세요.':state.boss?'쓰러진 수호자에게 다가가 E로 조사하세요.':count===3?'북쪽의 수호자를 진정시키세요. 붉은 원을 피하세요.':state.quest?'길을 따라 제단을 찾아 주변의 적을 물리친 뒤 E로 정화하세요. ('+count+'/3)':'기록자 루미에게 다가가 E로 대화하세요.';
  $('yuonDepart').hidden=!state.complete;
  [...$('sealProgress').children].forEach((e,i)=>e.classList.toggle('done',state.seals[i]));
- const o=nearest();$('interact').style.display=o&&(o.kind!=='fracture'||state.fracture)?'block':'none';$('interact').textContent=o?'E · '+o.name+' '+(['npc','scout','gardener'].includes(o.kind)?'대화':'조사'):'';
+ const o=nearest(),canShow=o&&(o.kind!=='fracture'||state.fracture)&&(o.kind!=='boss'||state.boss);
+ $('interact').style.display=canShow?'block':'none';$('interact').textContent=canShow?'E · '+o.name+' '+(['npc','scout','gardener'].includes(o.kind)?'대화':'조사'):'';
  $('location').textContent=player.z<-58?'명령의 잔해':player.z<-28?'잊힌 관측림':player.z<-10?'뒤틀린 뿌리길':'귀환의 정원';
 }
 function draw(alpha=1,dt=1/60){
@@ -376,7 +384,18 @@ function draw(alpha=1,dt=1/60){
  const g=new Geometry(),visible=e=>Math.abs(e.x-camX)<48&&Math.abs(e.z-camZ)<58;
  if(state.boss&&visible(boss))g.ring(boss.x,groundY(boss.x,boss.z)+.12,boss.z,1.35,[.85,.82,.46],48,.08);
  shadow(g,pose.x,pose.z,.72);shadow(g,npc.x,npc.z,.7);
- for(const e of enemies)if(e.hp>0&&visible(e)){shadow(g,e.x,e.z,e===boss?1.8:.8);if(e.wind>0){const r=e===boss?BOSS.pulseRadii[e.pulse||0]:1.6,d=e===boss?(e.pulse?BOSS.gap:BOSS.windup):.48;g.ring(e.x,groundY(e.x,e.z)+.23,e.z,r,[.83,.39,.28],48,.12+clamp(1-e.wind/d,0,1)*.5);}if(debug)g.ring(e.x,.35,e.z,e===boss?1.4:.55,[.9,.4,.4],32,.07);}
+ for(const e of enemies)if(e.hp>0&&visible(e)){
+  const isBoss=e===boss;
+  shadow(g,e.x,e.z,isBoss?1.8:.8);
+  if(e.wind>0){
+   const r=isBoss?BOSS.pulseRadii[e.pulse||0]:1.6,d=isBoss?(e.pulse?BOSS.gap:BOSS.windup):.48;
+   const y=groundY(e.x,e.z)+.23,inner=isBoss?guardianPulseInner(e):0;
+   const progress=clamp(1-e.wind/d,0,1);
+   g.ring(e.x,y,e.z,r,[.83,.39,.28],48,.12+progress*.5);
+   if(inner)g.ring(e.x,y,e.z,inner+.15,[.83,.39,.28],48,.15+progress*.18);
+  }
+  if(debug)g.ring(e.x,.35,e.z,isBoss?1.4:.55,[.9,.4,.4],32,.07);
+ }
  for(let i=0;i<3;i++){const s=seals[i],c=state.seals[i]?[.85,.82,.46]:[.45,.65,.56];g.ring(s.x,.35,s.z,2.1,c,48,.1);if(state.seals[i])g.ring(s.x,.38,s.z,2.35,c,48,.035);}
  for(const e of effects)if(e.kind==='enemy')g.ring(e.x,groundY(e.x,e.z)+.12,e.z,e.r,[.85,.45,.3],48,.11);
  if(debug){g.ring(player.x,.3,player.z,.42,[.55,.9,.9],32,.06);const a=Math.atan2(player.face.z,player.face.x);g.ring(player.x,.38,player.z,3.1,[.9,.8,.4],32,.045,a-Math.acos(.25),a+Math.acos(.25));}
@@ -422,8 +441,21 @@ function drawMap(){
  let[x,y]=xy(npc.x,npc.z);c.fillStyle='#e6dfaf';c.beginPath();c.arc(x,y,3,0,TAU);c.fill();
  [x,y]=xy(player.x,player.z);c.save();c.translate(x,y);c.rotate(-Math.atan2(player.face.x,player.face.z));c.fillStyle='#f4e7b0';c.beginPath();c.moveTo(0,6);c.lineTo(-4,-4);c.lineTo(4,-4);c.fill();c.restore();c.restore();
 }
-const simulationClock=new FixedStepClock();let previous=performance.now(),frames=0,lastFPS=performance.now(),fps=0,renderMs=0;
-function loop(now){const step=simulationClock.advance((now-previous)/1000,tick),frameDt=step.dt;previous=now;if(!contextLost){const before=performance.now();draw(step.alpha,frameDt);renderMs=performance.now()-before;}frames++;if(now-lastFPS>1000){fps=Math.round(frames*1000/(now-lastFPS));frames=0;lastFPS=now;}$('fps').textContent=fps+' FPS · '+renderMs.toFixed(1)+' ms/render';requestAnimationFrame(loop);}requestAnimationFrame(loop);
+const simulationClock=new FixedStepClock(),gardenRender=new RenderCadence();
+let frames=0,lastFPS=performance.now(),renderMs=0;
+runVisibleFrames((now,elapsed)=>{
+ const step=simulationClock.advance(elapsed,tick);
+ const dt=gardenRender.take(now,!started||paused||study?10:dialog?30:60);
+ if(dt&&!contextLost){
+  const before=performance.now();
+  draw(step.alpha,dt);renderMs=performance.now()-before;frames++;
+ }
+ if(now-lastFPS>=1000){
+  const fps=Math.round(frames*1000/(now-lastFPS));
+  $('fps').textContent=fps+' FPS · '+renderMs.toFixed(1)+' ms/render';
+  frames=0;lastFPS=now;
+ }
+});
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;paused=true;save();showDialog('그래픽 연결 끊김',['진행을 저장했습니다. 계속을 누르면 게임을 다시 엽니다. 시작 화면에서 기억 이어가기를 선택하세요.'],()=>location.reload(),{record:false});});
 // Read-only observability for QA. No gameplay cheats or mutable state exposed.
 window.recommand={snapshot:()=>JSON.parse(JSON.stringify({player,state,started,paused,study,dialog:dialog?{name:dialog.name,index:dialog.index}:null,enemies:enemies.map(({id,x,z,hp,wind})=>({id,x,z,hp,wind})),curve,drawCalls:R.calls,backend:R.backend,fps,vfxReady:combatVFX.ready,vfxFailed:!!combatVFX.failed,storageWarning,contextLost}))};

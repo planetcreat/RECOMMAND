@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {newLateState,decodeLate,reconstruct,canShare,loadLate,writeLate,recordFinalSignal} from '../dist/late-state.js';
-import {createLateBoss,tickLateBoss,hitLateBoss,latePhaseText} from '../dist/late-combat.js';
+import {createLateBoss,tickLateBoss,hitLateBoss,latePhaseText,lateWarnDuration} from '../dist/late-combat.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {clamp} from '../dist/math.js';
@@ -156,6 +156,19 @@ test('fake signals do not damage, real signals do, and death stops later ticks',
  const fake=b.hazards.find(h=>!h.real);p.x=fake.x;p.z=fake.z;tickLateBoss(b,p,1.7);assert.equal(b.hero,100);
  const c=createLateBoss('mumyeong'),q={x:0,z:-57};for(let i=0;i<20000&&c.active;i++)tickLateBoss(c,q,1/60);assert.equal(c.phase,'lost');assert.equal(c.hero,0);const snapshot=JSON.stringify(c);tickLateBoss(c,q,10);assert.equal(JSON.stringify(c),snapshot);
 });
+test('the snow boss retargets a second distinct warning on alternating cycles',()=>{
+ for(const cycle of [0,1]){
+  const b=createLateBoss('mumyeong'),p={x:0,z:-57};
+  b.cycle=cycle;
+  tickLateBoss(b,p,1);p.z=-61;tickLateBoss(b,p,2);
+  assert.equal(b.hero,100);
+  if(cycle===0){assert.equal(b.phase,'open');continue;}
+  assert.equal(b.phase,'warn');assert.match(latePhaseText(b),/두 번째 발자국/);
+  assert.equal(b.hazards[0].z,-61);
+  tickLateBoss(b,p,lateWarnDuration(b));
+  assert.equal(b.hero,82);
+ }
+});
 test('invalid tick durations cannot advance or hang the battle',()=>{const b=createLateBoss('hwanseong'),before=JSON.stringify(b);for(const dt of [NaN,Infinity,-1,0])tickLateBoss(b,{x:0,z:-57},dt);assert.equal(JSON.stringify(b),before);});
 
 test('Hwanseong announces three distinct final strikes before opening the core',()=>{
@@ -169,11 +182,23 @@ test('Hwanseong announces three distinct final strikes before opening the core',
  for(let i=0;i<3;i++){
   assert.equal(b.phase,'warn');
   positions.push([b.hazards[0].x,b.hazards[0].z]);
-  tickLateBoss(b,p,2);
+  if(i===2){assert.match(latePhaseText(b),/좌우/);p.x=3;}
+  tickLateBoss(b,p,lateWarnDuration(b)+.35);
  }
  assert.equal(new Set(positions.map(p=>p.join(','))).size,3);
  assert.equal(b.hero,100);
  assert.equal(b.phase,'open');
+});
+test('the final orbit lane hits the center line and leaves the sides open',()=>{
+ for(const x of [0,3]){
+  const b=createLateBoss('hwanseong'),p={x:3,z:-64,face:{x:-1,z:0}};
+  b.phase='open';b.hp=90;hitLateBoss(b,p,'slash');
+  p.x=x;p.z=-57;
+  tickLateBoss(b,p,5);
+  assert.equal(b.step,2);assert.equal(b.phase,'warn');
+  tickLateBoss(b,p,lateWarnDuration(b));
+  assert.equal(b.hero,x===0?82:100);
+ }
 });
 
 test('joint ending evaluates all eight combinations of real prior responses without inventing any',async()=>{

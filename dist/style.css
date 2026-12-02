@@ -53,3 +53,6 @@ body:has(#overlay:not(.hidden)) #toast {
 }
 
 #yuonDepart { pointer-events: auto; margin-top: 8px; padding: 7px 12px; font-size: .9375rem; }
+#bossRhythm { width: fit-content; margin: 0 auto 4px; padding: 3px 7px; border-radius: 4px; background: #18333aee; font-size: .875rem; color: #f1d2a0; }
+#bossRhythm:empty { display: none; }
+body:has(#bossInfo:not(.hidden)) :is(.objective, #minimap) { visibility: hidden; }

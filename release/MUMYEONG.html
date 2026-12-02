@@ -387,6 +387,40 @@ class FixedStepClock{
  }
 }
 
+// Keep rendering on its own cadence while fixed simulation steps still run on every visible frame.
+class RenderCadence{
+ constructor(){this.rate=0;this.next=0;this.last=-Infinity;}
+ take(now,rate){
+  const interval=1000/rate,idle=now-this.last>250;
+  if(idle||rate!==this.rate){this.rate=rate;this.next=now;}
+  if(now+.05<this.next)return 0;
+  this.next+=interval*(1+Math.floor((now+.05-this.next)/interval));
+  const dt=idle?interval/1000:clamp((now-this.last)/1000,.001,.15);
+  this.last=now;
+  return dt;
+ }
+}
+
+function runVisibleFrames(onFrame){
+ let scheduled=null,previous=null;
+ function frame(now){
+  scheduled=null;
+  if(document.hidden)return;
+  const elapsed=previous===null?0:(now-previous)/1000;
+  previous=now;
+  onFrame(now,elapsed);
+  if(!document.hidden)scheduled=requestAnimationFrame(frame);
+ }
+ function visibility(){
+  if(document.hidden){
+   if(scheduled!==null)cancelAnimationFrame(scheduled);
+   scheduled=null;previous=null;
+  }else if(scheduled===null)scheduled=requestAnimationFrame(frame);
+ }
+ document.addEventListener('visibilitychange',visibility);
+ visibility();
+}
+
 // Expose bounded, read-only DOM measurements only in an explicitly isolated QA frame.
 function motionTelemetry(canvas,player,pose,clock){
  if(!canvas?.ownerDocument?.documentElement?.dataset.qaScope)return;
@@ -567,6 +601,10 @@ class CombatVFX{
     this.r.effect(tex,uprightQuad(e.x+Math.cos(a)*1.15,y,e.z+Math.sin(a)*1.15,4.3,2.8,a+Math.PI/2,.28),fade);
    }else if(e.kind==='wave'||isBoss){
     const radius=e.kind==='wave'?.65+t*5.35:e.r*(.94+t*.12),height=(isBoss?2.3:1.15)*Math.sin(Math.PI*(.12+t*.88));
+    if(e.inner){
+     g.ring(e.x,y+.18,e.z,e.r,col.map(v=>v*fade),40,e.r-e.inner);
+     continue;
+    }
     this.r.effect(tex,floorQuad(e.x,y+.22,e.z,radius*1.12,clock*.08),fade*(isBoss?.9:1));
     for(let i=0;i<40;i++){const a=i/40*TAU,b=(i+1)/40*TAU,ra=radius*(1+.025*Math.sin(i*3+t*8));g.quad([e.x+Math.cos(a)*ra,y,e.z+Math.sin(a)*ra],[e.x+Math.cos(b)*ra,y,e.z+Math.sin(b)*ra],[e.x+Math.cos(b)*(ra-.13),y+height*(.45+.55*Math.abs(Math.sin(i*1.7))),e.z+Math.sin(b)*(ra-.13)],[e.x+Math.cos(a)*(ra-.13),y+height*(.45+.55*Math.abs(Math.sin(i*1.7))),e.z+Math.sin(a)*(ra-.13)],col.map(v=>v*(.55+.45*fade)));}
     for(let i=0;i<(isBoss?12:8);i++){const a=i/12*TAU+t*.35,r=radius*(.5+.45*(i%3)/2);const x=e.x+Math.cos(a)*r,z=e.z+Math.sin(a)*r,h=Math.sin(Math.PI*t)*(isBoss?2.4:1.5);g.cone(x,y+h,z,.09+.08*fade,.25+.35*fade,col,4);if(i%3===0)this.r.effect(tex,uprightQuad(x,y,z,.65,1.5+h,a,.1),fade*.35);}
@@ -880,7 +918,11 @@ function patternFor(b){
  return b.finalPass?'answer':['garden','sea','snow'][b.cycle%3];
 }
 function hazard(x,z,r,real=true){return{x,z,r,real,fired:false};}
-function orbitFinalHazard(step){const {x,z}=ORBIT_FINAL_ANCHORS[step];return hazard(x,z,4.3);}
+function orbitFinalHazard(step){
+ if(step===2)return {...LATE_BOSS_CENTER,halfWidth:2.15,halfLength:10.8,real:true,fired:false};
+ const {x,z}=ORBIT_FINAL_ANCHORS[step];
+ return hazard(x,z,4.3);
+}
 function prepare(b,p){
  b.pattern=patternFor(b);b.diverted=false;b.step=0;
  if(b.pattern==='garden')b.hazards=[hazard(0,-64,4.2)];
@@ -889,8 +931,26 @@ function prepare(b,p){
  else{const a=b.cycle%2?-5:5;b.hazards=[hazard(p.x,p.z,2.6),hazard(a,-60,3,false),hazard(-a,-68,3,false)];if(b.planet==='hwanseong'&&b.patterns.snow!=='trace')b.hazards.push(hazard(0,-57,2.8,false));}
 }
 function setPhase(b,phase){b.phase=phase;b.time=0;}
-function latePhaseText(b){const n=b.pattern==='garden'?'유온 · 삼박':b.pattern==='sea'?'쇄해 · 역류':b.pattern==='answer'?'마지막 호출 · '+(b.step+1)+' / 3':'무명 · 잔상';return b.phase==='announce'?n+' / 준비':b.phase==='warn'?n+' / 바닥 자국을 보세요':b.phase==='strike'?'공격 중 · 원 밖으로':b.phase==='returnWarn'?'회수 예고 · 안전한 홈이 바뀐다':b.phase==='returnStrike'?'역류 · 갈라진 원에서 우회':b.phase==='open'?(b.trial?'공격 종료 · 잠시 후 시험 완료':'명령핵 노출 · 지금 공격'):b.phase==='won'?'명령 정지':b.phase==='trialWon'?'응답 시험 완료':b.phase==='lost'?'항로로 돌아갑니다':'';}
-function hurt(b,p,h){if(!h.real||b.inv>0||distance(p,h)>h.r)return;b.hero=Math.max(0,b.hero-18);b.inv=.85;if(b.hero===0){b.active=false;setPhase(b,'lost');}}
+function lateWarnDuration(b){
+ if(b.phase==='returnWarn')return 2.6;
+ if(b.pattern==='echo'&&b.step===1)return 1.25;
+ return b.hazards[0]?.halfWidth?1.85:1.65;
+}
+function latePhaseText(b){
+ const n=b.pattern==='garden'?'유온 · 삼박':b.pattern==='sea'?'쇄해 · 역류':b.pattern==='answer'?'마지막 호출 · '+(b.step+1)+' / 3':'무명 · 잔상';
+ const lane=b.hazards[0]?.halfWidth;
+ if(b.phase==='warn'&&lane)return n+' · 회선 파동 / 좌우로 비키세요';
+ if(b.phase==='warn'&&b.pattern==='echo'&&b.step===1)return '무명 · 두 번째 발자국 / 바닥 자국을 보세요';
+ if(b.phase==='strike'&&lane)return '회선 파동 진행 중';
+ return b.phase==='announce'?n+' / 준비':b.phase==='warn'?n+' / 바닥 자국을 보세요':b.phase==='strike'?'공격 중 · 원 밖으로':b.phase==='returnWarn'?'회수 예고 · 안전한 홈이 바뀐다':b.phase==='returnStrike'?'역류 · 갈라진 원에서 우회':b.phase==='open'?(b.trial?'공격 종료 · 잠시 후 시험 완료':'명령핵 노출 · 지금 공격'):b.phase==='won'?'명령 정지':b.phase==='trialWon'?'응답 시험 완료':b.phase==='lost'?'항로로 돌아갑니다':'';
+}
+function hurt(b,p,h){
+ if(!h.real||b.inv>0)return;
+ const inside=h.halfWidth?Math.abs(p.x-h.x)<=h.halfWidth&&Math.abs(p.z-h.z)<=h.halfLength:distance(p,h)<=h.r;
+ if(!inside)return;
+ b.hero=Math.max(0,b.hero-18);b.inv=.85;
+ if(b.hero===0){b.active=false;setPhase(b,'lost');}
+}
 function fire(b,p){for(const h of b.hazards){if(!h.fired){h.fired=true;hurt(b,p,h);if(!b.active)break;}}}
 function tickLateBoss(b,p,dt){
  if(!b.active||!Number.isFinite(dt)||dt<=0)return;
@@ -898,13 +958,18 @@ function tickLateBoss(b,p,dt){
  if(dt>.05){let t=dt;while(t>1e-8&&b.active){const d=Math.min(.05,t);tickLateBoss(b,p,d);t-=d;}return;}
  for(const k of['inv','slash','wave','dash','dashing','hit'])b[k]=Math.max(0,b[k]-dt);b.time+=dt;
  if(b.phase==='announce'&&b.time>=.9){prepare(b,p);setPhase(b,'warn');}
- else if(b.phase==='warn'&&b.time>=1.65){setPhase(b,'strike');fire(b,p);}
+ else if(b.phase==='warn'&&b.time>=lateWarnDuration(b)){setPhase(b,'strike');fire(b,p);}
  else if(b.phase==='strike'&&b.time>=.3){
   if(b.pattern==='garden'&&b.step<2){b.step++;b.hazards=[hazard(0,-64,[4.2,5.2,6.4][b.step])];if(b.step===2&&b.patterns.garden!=='answer')b.hazards.push(hazard(7,-59,2));setPhase(b,'warn');b.time=.95;}
   else if(b.pattern==='answer'&&b.step<2){b.step++;b.hazards=[orbitFinalHazard(b.step)];setPhase(b,'warn');}
+  else if(b.pattern==='echo'&&b.cycle%2===1&&b.step===0){
+   b.step++;
+   b.hazards=[hazard(p.x,p.z,2.7),...b.hazards.filter(h=>!h.real&&distance(p,h)>3)];
+   setPhase(b,'warn');
+  }
   else if(b.pattern==='sea'){b.hazards=[hazard(-6,-60,2.6),hazard(0,-65,2.8),hazard(6,-68,2.6)];if(b.patterns.sea==='return')b.hazards=b.hazards.filter(h=>h.x!==-6);setPhase(b,'returnWarn');}
   else setPhase(b,'open');
- }else if(b.phase==='returnWarn'&&b.time>=2.6){if(b.diverted)b.hazards=b.hazards.filter(h=>h.x!==-6);setPhase(b,'returnStrike');fire(b,p);}
+ }else if(b.phase==='returnWarn'&&b.time>=lateWarnDuration(b)){if(b.diverted)b.hazards=b.hazards.filter(h=>h.x!==-6);setPhase(b,'returnStrike');fire(b,p);}
  else if(b.phase==='returnStrike'&&b.time>=.35)setPhase(b,'open');
  else if(b.phase==='open'&&b.time>=(b.trial ? .7 : b.diverted?6.6:b.finalPass?5.6:4.1)){
   if(b.trial){b.active=false;setPhase(b,'trialWon');}else{b.cycle++;b.pattern=patternFor(b);setPhase(b,'announce');}
@@ -1655,9 +1720,18 @@ function lateArenaDraw(){
  const d=LATE_DEVICE;g.cone(d.x,.1,d.z,.65,.8,[.57,.55,.54],7,.42);g.ring(d.x,.14,d.z,1.3,b.diverted?[.4,.94,.78]:[.87,.74,.46],32,.09,.35,Math.PI*2-.35);
  if(['warn','strike','returnWarn','returnStrike'].includes(b.phase))for(const h of b.hazards){
   const attacking=b.phase==='strike'||b.phase==='returnStrike';
+  if(h.halfWidth){
+   const left=h.x-h.halfWidth,right=h.x+h.halfWidth,far=h.z-h.halfLength,near=h.z+h.halfLength;
+   const tint=attacking?[1,.7,.47]:[.73,.63,.91];
+   g.quad([left,.155,far],[right,.155,far],[right,.155,near],[left,.155,near],attacking?[.7,.37,.28]:[.28,.25,.43]);
+   for(const x of [left,right-.12])g.quad([x,.173,far],[x+.12,.173,far],[x+.12,.173,near],[x,.173,near],tint);
+   const progress=attacking?1:clamp(b.time/lateWarnDuration(b),0,1),z=far+(near-far)*progress;
+   g.quad([left,.18,z-.19],[right,.18,z-.19],[right,.18,z],[left,.18,z],tint);
+   continue;
+  }
   if(!h.real){for(let i=0;i<8;i++)g.ring(h.x,2.1+Math.sin(lateClock*2)*.2,h.z,h.r,[.8,.88,.96],24,.04,i*Math.PI/4,i*Math.PI/4+.3);continue;}
   g.disc(h.x,.09,h.z,.42,[.19,.37,.51],20);g.ring(h.x,.17,h.z,h.r,attacking?[1,.48,.35]:b.pattern==='snow'||b.pattern==='echo'?[.24,.62,.91]:[.95,.65,.42],48,attacking?.2:.1);
-  const fraction=b.phase==='returnWarn'?b.time/2.6:b.time/1.65;
+  const fraction=attacking?1:b.time/lateWarnDuration(b);
   if(!attacking)g.ring(h.x,.18,h.z,Math.max(.1,h.r*clamp(fraction,0,1)),[.67,.82,.9],32,.045);
   else for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.cone(h.x+Math.cos(a)*h.r,.15,h.z+Math.sin(a)*h.r,.1,1.1,[.64,.85,.97],5);}
  }
@@ -1817,14 +1891,14 @@ lateEl('lateWorld').addEventListener('webglcontextlost',e=>{e.preventDefault();l
 if(!lateLoad.state)lateEl('lateContinue').hidden=true;
 lateSet('saveNotice',lateLoad.error?'기록 확인: '+lateLoad.error+'\n기존 원본은 삭제하지 않았습니다. 상단 진행 보관에서 원본을 남길 수 있습니다.':lateLoad.state?(lateLoad.source==='backup'?'이전 자동 저장을 발견했습니다. 기억 이어가기로 복구합니다.':'이 행성의 저장된 여정을 발견했습니다.'):'이 주소에 저장된 '+lateConfig.name+' 기록이 없습니다. 앞선 행성의 기록은 유지됩니다.');
 lateUpdateHUD();
-const lateSimulationClock=new FixedStepClock();let latePrevious=performance.now();
-function lateLoop(now){
- const step=lateSimulationClock.advance((now-latePrevious)/1000,lateTick),dt=step.dt;latePrevious=now;
- lateDraw(step.alpha,dt);
- if((lateHUDClock+=dt)>=.1){lateHUDClock=0;lateUpdateHUD();}
- requestAnimationFrame(lateLoop);
-}
-requestAnimationFrame(lateLoop);window.dispatchEvent(new Event('recommand-ready'));
+const lateSimulationClock=new FixedStepClock(),lateRender=new RenderCadence();
+runVisibleFrames((now,elapsed)=>{
+ const step=lateSimulationClock.advance(elapsed,lateTick);
+ const dt=lateRender.take(now,!lateStarted||latePaused||lateOverlay?10:lateDialogue?30:60);
+ if(dt)lateDraw(step.alpha,dt);
+ if((lateHUDClock+=step.dt)>=.1){lateHUDClock=0;lateUpdateHUD();}
+});
+window.dispatchEvent(new Event('recommand-ready'));
 
 if(window.parent&&window.parent!==window)backupCanSave=installBackupBridge({window,parent:window.parent,chapter:latePlanet,flush:()=>!lateStarted||lateSave(),pause:()=>{const previous=latePaused;latePaused=true;lateKeys.clear();return previous;},resume:previous=>{latePaused=previous;lateKeys.clear();}});
 

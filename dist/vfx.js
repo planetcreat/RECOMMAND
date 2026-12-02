@@ -31,6 +31,10 @@ export class CombatVFX{
     this.r.effect(tex,uprightQuad(e.x+Math.cos(a)*1.15,y,e.z+Math.sin(a)*1.15,4.3,2.8,a+Math.PI/2,.28),fade);
    }else if(e.kind==='wave'||isBoss){
     const radius=e.kind==='wave'?.65+t*5.35:e.r*(.94+t*.12),height=(isBoss?2.3:1.15)*Math.sin(Math.PI*(.12+t*.88));
+    if(e.inner){
+     g.ring(e.x,y+.18,e.z,e.r,col.map(v=>v*fade),40,e.r-e.inner);
+     continue;
+    }
     this.r.effect(tex,floorQuad(e.x,y+.22,e.z,radius*1.12,clock*.08),fade*(isBoss?.9:1));
     for(let i=0;i<40;i++){const a=i/40*TAU,b=(i+1)/40*TAU,ra=radius*(1+.025*Math.sin(i*3+t*8));g.quad([e.x+Math.cos(a)*ra,y,e.z+Math.sin(a)*ra],[e.x+Math.cos(b)*ra,y,e.z+Math.sin(b)*ra],[e.x+Math.cos(b)*(ra-.13),y+height*(.45+.55*Math.abs(Math.sin(i*1.7))),e.z+Math.sin(b)*(ra-.13)],[e.x+Math.cos(a)*(ra-.13),y+height*(.45+.55*Math.abs(Math.sin(i*1.7))),e.z+Math.sin(a)*(ra-.13)],col.map(v=>v*(.55+.45*fade)));}
     for(let i=0;i<(isBoss?12:8);i++){const a=i/12*TAU+t*.35,r=radius*(.5+.45*(i%3)/2);const x=e.x+Math.cos(a)*r,z=e.z+Math.sin(a)*r,h=Math.sin(Math.PI*t)*(isBoss?2.4:1.5);g.cone(x,y+h,z,.09+.08*fade,.25+.35*fade,col,4);if(i%3===0)this.r.effect(tex,uprightQuad(x,y,z,.65,1.5+h,a,.1),fade*.35);}

@@ -6,6 +6,19 @@ const advance=(b,p,seconds)=>{for(let t=0;t<seconds-1e-8;t+=1/60)tickBelrok(b,p,
 test('Belrok announces every hazard before firing and uses different return lanes',()=>{
  const b=createBelrok(),p=hero();startBelrok(b,p);const outward=b.hazards.map(h=>[h.x,h.z]);advance(b,p,1.7);assert.equal(b.bursts.length,0);advance(b,p,.2);assert.equal(b.bursts.length,8);advance(b,p,1.2);assert.equal(b.phase,'returnWarn');assert.notDeepEqual(b.hazards.map(h=>[h.x,h.z]),outward);assert(b.hazards.every(h=>h.r>0));
 });
+test('alternate outflows warn on both sides and strike each lane at its announced time',()=>{
+ const b=createBelrok(),p=hero();startBelrok(b,p);
+ // Complete the first cycle standing away from the tracked pressure lock.
+ advance(b,p,8.45);p.x=10;advance(b,p,5.1);
+ assert.equal(b.phase,'outWarn');assert.equal(b.cycle,2);
+ const [first,last]=[b.hazards[0],b.hazards.at(-1)];
+ assert.equal(first.x,-last.x);
+ assert.equal(first.at,0);assert.equal(last.at,.6);
+ p.x=last.x;p.z=last.z;
+ b.bursts=[];b.invul=0;const hp=b.hero;
+ advance(b,p,1.9);assert.equal(b.bursts.length,4);assert.equal(b.hero,hp);
+ advance(b,p,.55);assert.equal(b.bursts.length,8);assert.equal(b.hero,hp-22);
+});
 test('hidden diversion needs knowledge, proximity and the return warning window',()=>{
  const b=createBelrok(),p=hero();startBelrok(b,p);p.x=-9;p.z=-48;assert.equal(divertBelrok(b,p,true),false);advance(b,p,3.1);assert.equal(b.phase,'returnWarn');assert.equal(divertBelrok(b,p,false),false);p.x=0;assert.equal(divertBelrok(b,p,true),false);p.x=-9;assert.equal(divertBelrok(b,p,true),true);assert.equal(divertBelrok(b,p,true),false);b.bursts=[];advance(b,p,4);assert.equal(b.phase,'open');assert.equal(b.bursts.length,0);advance(b,p,4);assert.equal(b.phase,'open');
 });

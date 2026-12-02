@@ -161,6 +161,11 @@ body:has(#chapterDialog:not(.hidden)) :is(#harborObjective, #boatQuest, #chapter
   .chapter-objective h2 { font-size: .9375rem; line-height: 1.4; }
   .chapter-objective .objective-details[open] { max-height: 25vh; overflow-y: auto; }
 }
+@media (max-width: 900px) {
+  .boss-hud { right: 12px; width: clamp(152px, 26vw, 234px); padding: 10px 12px; }
+  .boss-hud h2 { font-size: .9375rem; margin-block: 7px; }
+  .boss-hud p, .boss-hud small { font-size: .875rem; line-height: 1.4; }
+}
 </style></head>
 <body><canvas id="chapterWorld" tabindex="0" aria-label="쇄해의 제방 항구"></canvas><div class="sea-vignette"></div>
 <header class="chapter-header"><a href="RECOMMAND.html">RE:COMMAND <span>유온으로 돌아가기</span></a><div class="chapter-actions"><button id="seaNextPlanet" class="hidden">무명으로 출발</button><button id="seaPractice" class="hidden">보스 연습</button><button id="chapterJournal">발견 기록</button><button id="chapterPause">일시정지</button></div></header>
@@ -340,6 +345,40 @@ class FixedStepClock{
   if(this.accumulator>=this.step){const discard=Math.floor(this.accumulator/this.step)*this.step;this.dropped+=discard;this.accumulator-=discard;}
   return{dt,steps,alpha:clamp(this.accumulator/this.step,0,1)};
  }
+}
+
+// Keep rendering on its own cadence while fixed simulation steps still run on every visible frame.
+class RenderCadence{
+ constructor(){this.rate=0;this.next=0;this.last=-Infinity;}
+ take(now,rate){
+  const interval=1000/rate,idle=now-this.last>250;
+  if(idle||rate!==this.rate){this.rate=rate;this.next=now;}
+  if(now+.05<this.next)return 0;
+  this.next+=interval*(1+Math.floor((now+.05-this.next)/interval));
+  const dt=idle?interval/1000:clamp((now-this.last)/1000,.001,.15);
+  this.last=now;
+  return dt;
+ }
+}
+
+function runVisibleFrames(onFrame){
+ let scheduled=null,previous=null;
+ function frame(now){
+  scheduled=null;
+  if(document.hidden)return;
+  const elapsed=previous===null?0:(now-previous)/1000;
+  previous=now;
+  onFrame(now,elapsed);
+  if(!document.hidden)scheduled=requestAnimationFrame(frame);
+ }
+ function visibility(){
+  if(document.hidden){
+   if(scheduled!==null)cancelAnimationFrame(scheduled);
+   scheduled=null;previous=null;
+  }else if(scheduled===null)scheduled=requestAnimationFrame(frame);
+ }
+ document.addEventListener('visibilitychange',visibility);
+ visibility();
 }
 
 // Expose bounded, read-only DOM measurements only in an explicitly isolated QA frame.
@@ -522,6 +561,10 @@ class CombatVFX{
     this.r.effect(tex,uprightQuad(e.x+Math.cos(a)*1.15,y,e.z+Math.sin(a)*1.15,4.3,2.8,a+Math.PI/2,.28),fade);
    }else if(e.kind==='wave'||isBoss){
     const radius=e.kind==='wave'?.65+t*5.35:e.r*(.94+t*.12),height=(isBoss?2.3:1.15)*Math.sin(Math.PI*(.12+t*.88));
+    if(e.inner){
+     g.ring(e.x,y+.18,e.z,e.r,col.map(v=>v*fade),40,e.r-e.inner);
+     continue;
+    }
     this.r.effect(tex,floorQuad(e.x,y+.22,e.z,radius*1.12,clock*.08),fade*(isBoss?.9:1));
     for(let i=0;i<40;i++){const a=i/40*TAU,b=(i+1)/40*TAU,ra=radius*(1+.025*Math.sin(i*3+t*8));g.quad([e.x+Math.cos(a)*ra,y,e.z+Math.sin(a)*ra],[e.x+Math.cos(b)*ra,y,e.z+Math.sin(b)*ra],[e.x+Math.cos(b)*(ra-.13),y+height*(.45+.55*Math.abs(Math.sin(i*1.7))),e.z+Math.sin(b)*(ra-.13)],[e.x+Math.cos(a)*(ra-.13),y+height*(.45+.55*Math.abs(Math.sin(i*1.7))),e.z+Math.sin(a)*(ra-.13)],col.map(v=>v*(.55+.45*fade)));}
     for(let i=0;i<(isBoss?12:8);i++){const a=i/12*TAU+t*.35,r=radius*(.5+.45*(i%3)/2);const x=e.x+Math.cos(a)*r,z=e.z+Math.sin(a)*r,h=Math.sin(Math.PI*t)*(isBoss?2.4:1.5);g.cone(x,y+h,z,.09+.08*fade,.25+.35*fade,col,4);if(i%3===0)this.r.effect(tex,uprightQuad(x,y,z,.65,1.5+h,a,.1),fade*.35);}
@@ -775,8 +818,13 @@ function writeLate(store,state){
 const BELROK={x:0,z:-54,hp:360,device:{x:-9,z:-48},entry:{x:0,z:-44},radius:12};
 const BELROK_PHASES={outWarn:['토출 예고',1.8],out:['토출',1.2],returnWarn:['회수 예고 · 역류에 대비',2.8],back:['회수',1.2],lockWarn:['압력 봉쇄 예고',1.5],lock:['압력 봉쇄',1.5],open:['과압 방출 · 가슴 노출',3.4]};
 function createBelrok(){return{active:false,hp:BELROK.hp,hero:100,phase:'outWarn',time:0,cycle:0,diverted:false,invul:0,slash:0,wave:0,dash:0,dashing:0,hazards:[],bursts:[],message:'',shieldFlash:0};}
+function hasAlternatingCurrents(b){return b.cycle%2===0;}
 function patternBelrok(b,p){
  const make=(x,z,r,at=0)=>({x,z,r,at,done:false});
+ if(b.phase==='outWarn'&&hasAlternatingCurrents(b)){
+  const first=b.cycle%4===0?1:-1;
+  return [first,-first].flatMap((side,wave)=>[-7,-2.4,2.4,7].map(offset=>make(side*3.7,BELROK.z+offset,2.3,wave*.6)));
+ }
  if(b.phase==='outWarn')return Array.from({length:8},(_,i)=>{const a=i*Math.PI/4+b.cycle*.18;return make(Math.cos(a)*7,BELROK.z+Math.sin(a)*7,2.15);});
  if(b.phase==='returnWarn')return[-7,-3.5,0,3.5,7].map((x,i)=>make(x,BELROK.z+(i%2?-3:2),2.15));
  if(b.phase==='lockWarn')return[-1,0,1].map((v,i)=>make(Math.max(-10,Math.min(10,p.x+v*3)),Math.max(-64,Math.min(-44,p.z+v)),2.1,i*.38));
@@ -816,7 +864,10 @@ function tickBelrok(b,p,dt){
   if(b.time+1e-8>=duration){const next={outWarn:'out',out:'returnWarn',returnWarn:'back',back:b.diverted?'open':'lockWarn',lockWarn:'lock',lock:'open',open:'outWarn'}[b.phase];enterBelrok(b,next,p);}
  }
 }
-function belrokPhaseText(b){return BELROK_PHASES[b.phase]?.[0]||({won:'명령 장치 조사 · E',lost:'항구로 귀환'}[b.phase]||'');}
+function belrokPhaseText(b){
+ if((b.phase==='outWarn'||b.phase==='out')&&hasAlternatingCurrents(b))return BELROK_PHASES[b.phase][0]+' · 두 물줄기가 차례로 옵니다';
+ return BELROK_PHASES[b.phase]?.[0]||({won:'명령 장치 조사 · E',lost:'항구로 귀환'}[b.phase]||'');
+}
 const BELROK_CLUE='나루: “갈라진 원은 정비 수로의 표식이에요. 문지기의 수압계가 거꾸로 꺾일 때, 회수 전에 그 장치를 열어요. 돌아오는 물이 옆길로 빠지면 가슴 덮개가 오래 열릴 거예요.”';
 const BELROK_ENDING=[
  '벨로크의 가슴 덮개 안에서 오래된 명령이 반복된다.\n[항로를 봉쇄하라. 안전은 정지된 상태로 유지한다.]',
@@ -1051,7 +1102,19 @@ function drawBelrokArena(alpha){
  const d=BELROK.device;g.cone(d.x,.2,d.z,.7,1.1,[.57,.56,.4],7,.5);g.ring(d.x,.22,d.z,1.4,b.diverted?[.4,.95,.8]:[.92,.77,.41],32,.1,.35,Math.PI*2-.35);
  // Broken-circle mark is shared with the repaired paper-boat channel.
  g.ring(d.x,1.32,d.z,.6,[.96,.87,.57],28,.1,.35,Math.PI*2-.35);
- for(const h of b.hazards){if(h.done)continue;g.ring(h.x,.24,h.z,h.r,b.diverted&&b.phase==='back'?[.3,.85,.72]:[1,.4,.24],40,.09);if(b.phase.endsWith('Warn')){const t=b.time/({outWarn:1.8,returnWarn:2.8,lockWarn:1.5}[b.phase]);g.ring(h.x,.245,h.z,Math.max(.1,h.r*t),[.86,.64,.36],32,.045);}}
+ for(const h of b.hazards){
+  if(h.done)continue;
+  const warning=b.phase.endsWith('Warn'),waiting=warning&&h.at>0||!warning&&b.time<h.at;
+  const tint=b.diverted&&b.phase==='back'?[.3,.85,.72]:waiting?[.86,.68,.43]:[1,.4,.24];
+  const r=h.r+.35;
+  g.ring(h.x,.24,h.z,r,tint,40,waiting?.08:.13);
+  if(warning||waiting){
+   const warningPhase=warning?b.phase:b.phase==='out'?'outWarn':'lockWarn';
+   const duration=BELROK_PHASES[warningPhase][1];
+   const progress=(b.time+(warning?0:duration))/(duration+h.at);
+   g.ring(h.x,.245,h.z,Math.max(.1,r*progress),tint,32,.055);
+  }
+ }
  if(b.phase==='returnWarn')for(let i=0;i<6;i++){const a=i*Math.PI/3+seaClock;g.cone(Math.cos(a)*2,3.2+Math.sin(a*3)*.3,-54+Math.sin(a)*2,.12,.5,[.3,.85,.95],5);}
  seaRenderer.drawDynamic(g);seaVFX.draw(seaEffects,[],seaClock);
  seaRenderer.drawDynamic(makeBossModel('belrok',0,0,-54,seaClock,b,seaSoft));drawSeaHero(alpha,b.invul);seaRenderer.finish();
@@ -1191,7 +1254,11 @@ el('seaPractice').onclick=()=>{if(!seaState.boss.defeated||seaArena||seaDialog||
 el('chapterPause').onclick=pauseSea;el('chapterNext').onclick=seaAdvance;el('chapterInteract').onclick=seaInteract;
 for(const b of document.querySelectorAll('[data-sea-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);seaKeys.add(b.dataset.seaKey);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>seaKeys.delete(b.dataset.seaKey);}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(seaDialog&&e.repeat&&(k==='enter'||k===' ')){e.preventDefault();return;}if(['BUTTON','A','SUMMARY'].includes(e.target?.tagName)&&['enter',' '].includes(k))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;if(k==='escape'){pauseSea();return;}if(seaPaused)return;if(k==='e'||k==='enter'&&seaDialog){seaInteract();return;}if(seaDialog)return;seaKeys.add(k);if(seaArena&&(k==='k'||k===' '))dashBelrok(seaBoss);if(k==='j')seaAttack('slash');if(k==='l')seaAttack('wave');});addEventListener('keyup',e=>seaKeys.delete(e.key.toLowerCase()));addEventListener('blur',seaBlur);document.addEventListener('visibilitychange',()=>{if(document.hidden){seaKeys.clear();seaPauseInBackground();saveSea();}});addEventListener('pagehide',saveSea);
-const seaSimulationClock=new FixedStepClock();let seaPrevious=performance.now();function seaLoop(now){const step=seaSimulationClock.advance((now-seaPrevious)/1000,seaTick);seaPrevious=now;seaDraw(step.alpha,step.dt);requestAnimationFrame(seaLoop);}requestAnimationFrame(seaLoop);
+const seaSimulationClock=new FixedStepClock(),seaRender=new RenderCadence();
+runVisibleFrames((now,elapsed)=>{
+ const step=seaSimulationClock.advance(elapsed,seaTick),dt=seaRender.take(now,seaPaused?10:seaDialog?30:60);
+ if(dt)seaDraw(step.alpha,dt);
+});
 if(!seaState.arrival)seaTalk('쇄해 · 닫힌 길의 바다',SWAEHAE_SCENES.arrival,()=>{seaState.arrival=true;saveSea();});
 window.recommandSea={snapshot:()=>JSON.parse(JSON.stringify({state:seaState,player:seaPlayer,paused:seaPaused,tide:tideState(seaState.gates),vfxReady:seaVFX.ready,backend:seaRenderer.backend}))};
 

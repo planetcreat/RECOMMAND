@@ -60,15 +60,19 @@ function chapterBoot(saved,records={}){
  const read=p=>fs.readFileSync(new URL('../dist/'+p,import.meta.url),'utf8'),els=new Map(),storage=new Map(Object.entries(records)),events={};
  if(saved)storage.set(TIDE_SAVE_KEY,JSON.stringify(saved));
  for(const m of read('swaehae.html').matchAll(/id="([^"]+)"/g)){const classes=new Set();els.set(m[1],{textContent:'',style:{},classList:{add:s=>classes.add(s),remove:s=>classes.delete(s),toggle:(s,v)=>v?classes.add(s):classes.delete(s)},focus(){},classes});}
- const doc={getElementById:id=>els.get(id),querySelectorAll:()=>[],addEventListener:(k,f)=>events[k]=f};
+ const documentEvents=new Map();
+ const doc={getElementById:id=>els.get(id),querySelectorAll:()=>[],addEventListener:(k,f)=>{
+  if(!documentEvents.has(k))documentEvents.set(k,[]);
+  documentEvents.get(k).push(f);
+ }};
  let hostFocused=false;const timers=[];
- const box={console,structuredClone,Math,JSON,Number,Array,Object,Map,Set,document:doc,location:{},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},performance:{now:()=>0},requestAnimationFrame(){},addEventListener:(k,f)=>events[k]=f,setTimeout:f=>timers.push(f),top:{document:{hasFocus:()=>hostFocused}}};box.window=box;box.parent=box;vm.createContext(box);
+ const box={console,structuredClone,Math,JSON,Number,Array,Object,Map,Set,document:doc,location:{},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},performance:{now:()=>0},requestAnimationFrame:()=>1,cancelAnimationFrame(){},addEventListener:(k,f)=>events[k]=f,setTimeout:f=>timers.push(f),top:{document:{hasFocus:()=>hostFocused}}};box.window=box;box.parent=box;vm.createContext(box);
  const graphics='class Geometry{constructor(){this.data=[];}quad(){}tri(){}cone(){}ring(){}disc(){}}class Renderer{texture(k){return k;}upload(g){return g;}begin(){}mesh(){}drawDynamic(){}sprite(){}finish(){}}';
  const source=[read('backup-bridge.js'),read('math.js'),graphics,read('vfx.js'),read('art.js'),read('boss-models.js'),read('tide.js'),read('late-state.js'),read('belrok.js'),read('swaehae.js'),'this.qa={state:seaState,player:seaPlayer,boss:seaBoss,arena:()=>seaArena,attack:seaAttack,interact:seaInteract,advance:seaAdvance,tick:seaTick,draw:seaDraw,nearest:seaNearest,dialog:()=>seaDialog,pause:pauseSea};'].join('\n').replace(/^import .*;\r?\n/gm,'').replace(/\bexport /g,'');vm.runInContext(source,box);
  const close=()=>{let n=0;while(box.qa.dialog()&&n++<30)box.qa.advance();};
  return {a:box.qa,els,storage,close,location:box.location,key:key=>events.keydown({key,preventDefault(){}}),pagehide:()=>events.pagehide(),
   blur:(focused=false)=>{events.blur();hostFocused=focused;for(const run of timers.splice(0))run();},
-  hide:()=>{doc.hidden=true;events.visibilitychange();},paused:()=>box.recommandSea.snapshot().paused,
+  hide:()=>{doc.hidden=true;for(const listener of documentEvents.get('visibilitychange'))listener();},paused:()=>box.recommandSea.snapshot().paused,
   visit:(x,z)=>{box.qa.player.x=x;box.qa.player.z=z;box.qa.interact();}};
 }
 

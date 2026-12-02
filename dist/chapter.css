@@ -47,3 +47,8 @@ body:has(#chapterDialog:not(.hidden)) :is(#harborObjective, #boatQuest, #chapter
   .chapter-objective h2 { font-size: .9375rem; line-height: 1.4; }
   .chapter-objective .objective-details[open] { max-height: 25vh; overflow-y: auto; }
 }
+@media (max-width: 900px) {
+  .boss-hud { right: 12px; width: clamp(152px, 26vw, 234px); padding: 10px 12px; }
+  .boss-hud h2 { font-size: .9375rem; margin-block: 7px; }
+  .boss-hud p, .boss-hud small { font-size: .875rem; line-height: 1.4; }
+}

@@ -75,6 +75,40 @@ export class FixedStepClock{
  }
 }
 
+// Keep rendering on its own cadence while fixed simulation steps still run on every visible frame.
+export class RenderCadence{
+ constructor(){this.rate=0;this.next=0;this.last=-Infinity;}
+ take(now,rate){
+  const interval=1000/rate,idle=now-this.last>250;
+  if(idle||rate!==this.rate){this.rate=rate;this.next=now;}
+  if(now+.05<this.next)return 0;
+  this.next+=interval*(1+Math.floor((now+.05-this.next)/interval));
+  const dt=idle?interval/1000:clamp((now-this.last)/1000,.001,.15);
+  this.last=now;
+  return dt;
+ }
+}
+
+export function runVisibleFrames(onFrame){
+ let scheduled=null,previous=null;
+ function frame(now){
+  scheduled=null;
+  if(document.hidden)return;
+  const elapsed=previous===null?0:(now-previous)/1000;
+  previous=now;
+  onFrame(now,elapsed);
+  if(!document.hidden)scheduled=requestAnimationFrame(frame);
+ }
+ function visibility(){
+  if(document.hidden){
+   if(scheduled!==null)cancelAnimationFrame(scheduled);
+   scheduled=null;previous=null;
+  }else if(scheduled===null)scheduled=requestAnimationFrame(frame);
+ }
+ document.addEventListener('visibilitychange',visibility);
+ visibility();
+}
+
 // Expose bounded, read-only DOM measurements only in an explicitly isolated QA frame.
 export function motionTelemetry(canvas,player,pose,clock){
  if(!canvas?.ownerDocument?.documentElement?.dataset.qaScope)return;
