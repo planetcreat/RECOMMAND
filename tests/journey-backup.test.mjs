@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {boot} from './harness.mjs';import {newLateState} from '../dist/late-state.js';import {TIDE_INITIAL} from '../dist/tide.js';
-import {JOURNEY_KEYS as K,JOURNEY_STORAGE_KEYS as KEYS,JOURNEY_RESTORE_KEY as TX,JOURNEY_ENEMIES,createJourneyBackup,decodeJourneyBackup,applyJourneyRestore,recoverJourneyRestore,undoJourneyRestore} from '../dist/journey-backup.js';
+import {JOURNEY_KEYS as K,JOURNEY_STORAGE_KEYS as KEYS,JOURNEY_RESTORE_KEY as TX,JOURNEY_ENEMIES,createJourneyBackup,decodeJourneyBackup,applyJourneyRestore,recoverJourneyRestore,canUndoJourneyRestore,undoJourneyRestore} from '../dist/journey-backup.js';
 function store(initial={}){const data=new Map(Object.entries(initial));return{data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};}
 function garden(){const h=boot();h.a.start();h.a.save();return{raw:h.storage.get(K.yuon),enemies:h.a.enemies};}
 function archive(initial){return JSON.stringify(createJourneyBackup(store(initial),'2026-11-02T00:00:00Z'));}
@@ -10,7 +10,10 @@ test('full four-planet roundtrip, exact old records retained and explicit undo',
  const target=store({[K.yuon]:'original unreadable user record',[K.yuon+'.backup']:'original recovery copy'});const before=createJourneyBackup(target).records;
  const plan=decodeJourneyBackup(archive(incoming));assert.equal(plan.entries.length,4);applyJourneyRestore(target,plan);
  for(const [k,v]of Object.entries(incoming))assert.equal(target.getItem(k),v);
- assert.equal(target.getItem(K.yuon+'.unreadable'),'original unreadable user record');undoJourneyRestore(target);assert.deepEqual(createJourneyBackup(target).records,before);
+ assert.equal(target.getItem(K.yuon+'.unreadable'),'original unreadable user record');
+ assert(canUndoJourneyRestore(target));undoJourneyRestore(target);
+ assert.deepEqual(createJourneyBackup(target).records,before);
+ assert(!canUndoJourneyRestore(target));assert.throws(()=>undoJourneyRestore(target));
 });
 test('partial backup leaves absent planets untouched; corrupt primary can use valid backup',()=>{
  const raw=JSON.stringify(TIDE_INITIAL),target=store({[K.mumyeong]:'untouched user record'});

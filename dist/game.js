@@ -23,6 +23,7 @@ const player={x:0,z:7,hp:100,xp:0,face:{x:0,z:-1},attack:0,dash:0,skill:0,inv:0,
 const playerMotion=new MotionPresenter(player),playerMotor=new CharacterMotor();
 const npc={x:3,z:0},portal={x:0,z:11},fracture={x:9,z:-5};
 const guardianRest={x:-4,z:-60};
+function atGuardianRest(){return distance(player,guardianRest)<2;}
 const gardener={x:-7,z:-5,kind:'gardener',name:'세아 · 정원지기'};
 const gardenLedger={x:-12,z:-5,kind:'field',name:'물 나눔 장부'};
 const seals=[{x:-19,z:-20,name:'뿌리의 제단'},{x:22,z:-33,name:'바람의 제단'},{x:-14,z:-55,name:'기억의 제단'}];
@@ -338,7 +339,7 @@ function tick(dt){
  for(const e of enemies){
  if(e.hp<=0)continue;e.hit=Math.max(0,e.hit-dt);if(e===boss&&!state.seals.every(Boolean))continue;
  e.cd=Math.max(0,e.cd-dt);const d=distance(player,e),isBoss=e===boss,range=isBoss?BOSS.engageRange:1.6;
- const inGuardianRest=isBoss&&distance(player,guardianRest)<2;
+ const inGuardianRest=isBoss&&atGuardianRest();
  if(isBoss){
  if(inGuardianRest){e.sequence=false;e.wind=0;}
  if(advancePulseSequence(e,dt,(radius,inner)=>{
@@ -363,7 +364,7 @@ function updateHUD(){
  $('world').dataset.playerX=player.x.toFixed(3);$('world').dataset.playerZ=player.z.toFixed(3);
  $('backend').textContent=R.backend==='software'?'호환 모드 · CPU 3D':'WebGL · GPU 3D';
  $('sideQuest').classList.toggle('hidden',!state.sidequest);$('sideQuestText').textContent=state.intel?'오르문의 관측을 발견 기록에 남겼다.':'진동목을 조사하고 이온에게 돌아가자. ('+state.echoes.filter(Boolean).length+'/2)';
- $('bossInfo').classList.toggle('hidden',!(boss.hp>0&&state.seals.every(Boolean)&&distance(player,boss)<23));$('bossName').textContent=BOSS.name;$('bossHealth').style.width=boss.hp/boss.max*100+'%';
+ $('bossInfo').classList.toggle('hidden',!(boss.hp>0&&state.seals.every(Boolean)&&!atGuardianRest()&&distance(player,boss)<23));$('bossName').textContent=BOSS.name;$('bossHealth').style.width=boss.hp/boss.max*100+'%';
  $('bossRhythm').textContent=boss.sequence?(boss.pulse+1)+' / 3 · '+(guardianPulseInner(boss)?'두 테두리 사이가 울립니다':'바닥 파동이 다가옵니다'):'';
 
  $('health').style.width=player.hp+'%';$('hpText').textContent=Math.ceil(player.hp)+' / 100';$('level').textContent='Lv. '+(1+Math.floor(player.xp/60));$('xp').style.width=(player.xp%60)/60*100+'%';

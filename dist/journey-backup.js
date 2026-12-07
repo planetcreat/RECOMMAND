@@ -59,13 +59,13 @@ export function applyJourneyRestore(store,plan){
  }
  return commitJourneyRecords(store,before,after);
 }
-function commitJourneyRecords(store,before,after){
+function commitJourneyRecords(store,before,after,completedStatus='applied'){
  if(!snapshotValid(before)||!snapshotValid(after))throw Error('현재 기록의 크기를 확인하지 못했습니다. 먼저 원본 백업을 보관해 주세요.');
  if(readTransaction(store)?.status==='pending')throw Error('중단된 복원부터 복구해 주세요. 기존 복원 기록은 유지했습니다.');
  const t={format:'RECOMMAND-RESTORE',v:1,status:'pending',before,after};
  // A durable before-image must exist before any chapter key can change.
  store.setItem(JOURNEY_RESTORE_KEY,JSON.stringify(t));
- try{writeRecords(store,after);store.setItem(JOURNEY_RESTORE_KEY,JSON.stringify({...t,status:'applied'}));return true;}
+ try{writeRecords(store,after);store.setItem(JOURNEY_RESTORE_KEY,JSON.stringify({...t,status:completedStatus}));return true;}
  catch{
   try{writeRecords(store,before);store.setItem(JOURNEY_RESTORE_KEY,JSON.stringify({...t,status:'rolledBack'}));}
   catch{throw Error('저장소 쓰기가 중단됐습니다. 게임을 새로 시작하지 말고 저장소 접근을 복구한 뒤 다시 여세요. 중단 전 기록으로 복구를 시도합니다.');}
@@ -75,5 +75,5 @@ function commitJourneyRecords(store,before,after){
 export function canUndoJourneyRestore(store){return readTransaction(store)?.status==='applied';}
 export function undoJourneyRestore(store){
  const t=readTransaction(store);if(t?.status!=='applied')throw Error('되돌릴 복원 기록이 없습니다.');
- return commitJourneyRecords(store,readJourneyRecords(store),t.before);
+ return commitJourneyRecords(store,readJourneyRecords(store),t.before,'rolledBack');
 }

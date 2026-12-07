@@ -107,7 +107,10 @@ test('the departure explains the next chapter before moving on, after the harbor
 
 test('Swaehae launcher focus and arrival dialogue do not pause play; manual pause and hidden tabs do',()=>{
  const game=chapterBoot();
+ assert.equal(game.els.get('chapterPause').disabled,true);
+ game.key('Escape');assert.equal(game.paused(),false);
  game.blur(false);game.close();assert.equal(game.paused(),false);
+ assert.equal(game.els.get('chapterPause').disabled,false);
  game.key('w');game.blur(true);game.a.tick(.1);assert.equal(game.a.player.z,10);
  assert.equal(game.paused(),false);
  game.a.pause();game.blur(true);assert.equal(game.paused(),true);

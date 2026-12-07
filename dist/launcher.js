@@ -40,7 +40,7 @@ document.getElementById('openingStart').onclick=()=>{opening.close();playJourney
 openingMusic.onclick=()=>musicToggle.onclick();
 musicVolume.oninput=()=>{music.setVolume(Number(musicVolume.value)/100);saveMusic();};
 function selectMusic(chapter){music.select(chapter);if(musicPrefs.enabled&&!music.enabled){musicPrefs.enabled=false;void music.enable(true).then(ok=>{if(ok)musicLabel();});}musicLabel();}
-const backupUI=createJourneyBackupUI({document,window,store:journeyStorage,frame,names,current:()=>selected,ready:()=>childReady,reload:loadChapter,status:setStatus,onRestored:renderJourneyRoute});
+const backupUI=createJourneyBackupUI({document,window,store:journeyStorage,frame,names,current:()=>selected,ready:()=>childReady,reload:reloadAfterRestore,status:setStatus,onRestored:renderJourneyRoute});
 function setStatus(message){status.hidden=false;document.getElementById('loadRetry').hidden=!selected;document.getElementById('loadMessage').textContent=message;}
 function loadChapter(name,mode='manual'){
  childReady=false;entry=mode;music.setSceneLevel(1);
@@ -51,6 +51,18 @@ function loadChapter(name,mode='manual'){
  frame.srcdoc=chapterDocument(html,assets,qaScope,qaSoftware);
  document.title=names[name]+' · RE:COMMAND '+version;
  loadTimer=setTimeout(()=>setStatus('시작이 지연되고 있습니다. Chrome 또는 Edge에서 실행하거나 다시 열기를 눌러 주세요.'),15000);
+}
+function reloadAfterRestore(name,result){
+ const {mode}=readJourneyChapter(readProgress,name);
+ if(mode!=='start'){loadChapter(name,mode);return;}
+ clearTimeout(loadTimer);
+ selected=null;childReady=false;entry='manual';
+ frame.hidden=true;frame.removeAttribute('srcdoc');
+ document.getElementById('welcome').hidden=false;
+ document.title='RE:COMMAND '+version+' · 네 행성';
+ selectMusic('theme');
+ setStatus(result+' 첫 화면에서 여정을 이어가세요.');
+ document.getElementById('playJourney').focus();
 }
 function openChapter(name,mode='manual'){
  if(backupUI.blocked||backupUI.isOpen()||!Object.hasOwn(chapters,name))return;

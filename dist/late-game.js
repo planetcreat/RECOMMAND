@@ -119,12 +119,16 @@ function lateBoard(){
  const choices=lateConfig.reconstructions.map((r,i)=>({label:(lateState.compared[i]?'✓ ':'')+r.title,action:()=>lateCompare(i)}));choices.push({label:'잠시 떠나기',action:()=>{}});
  lateTalk('기억을 겹치는 자리',['같은 밤을 말하는 증언과 남아 있는 장면을 겹친다.\n대조는 사람을 지우는 일이 아니라, 서로 다르게 기억한 이유를 남기는 일이다.'],null,choices);
 }
-function lateCompare(i){
+function lateCompare(i,retry=false){
  const r=lateConfig.reconstructions[i],missing=r.need.filter(id=>!lateState.heard.includes(id));
  if(missing.length){lateTalk(r.title,['아직 대조할 장면이 충분하지 않다.\n확인할 기록: '+missing.map(id=>lateConfig.evidence[id].title).join(' · ')],lateBoard);return;}
- lateTalk(r.title,[r.question],null,r.choices.map((label,answer)=>({label,action:()=>{
-  const ok=reconstruct(lateState,i,answer);lateSave();lateTalk(ok?'서로 다른 기억을 잇다':'장면을 다시 바라보기',[ok?r.explanation:'그 설명으로는 남아 있는 장면을 모두 설명할 수 없다.\n'+r.explanation],()=>lateNameReveal(lateBoard));
- }})));
+ const choices=r.choices.map((label,answer)=>({label,action:()=>{
+  if(!reconstruct(lateState,i,answer)){lateCompare(i,true);return;}
+  lateSave();
+  lateTalk('서로 다른 기억을 잇다',[r.explanation],()=>lateNameReveal(lateBoard));
+ }}));
+ choices.push({label:'대조 목록으로',action:lateBoard});
+ lateTalk(r.title,[retry?r.question+'\n\n기록을 다시 짚어 보세요. '+r.hint:r.question],null,choices);
 }
 function lateInteractSecret(o){
  if(isSnow){

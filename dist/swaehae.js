@@ -40,8 +40,8 @@ function seaSaveNotice(){
  if(seaSaveFailed)return '쇄해 진행을 저장하지 못했습니다.';
  return seaLoad.source==='backup'?'이전 자동 저장에서 쇄해 기록을 불러왔습니다.':'';
 }
-function seaTalk(title,lines,after){seaKeys.clear();seaDialog={title,lines,index:0,after};el('chapterSpeaker').textContent=title;el('chapterText').textContent=lines[0];el('chapterDialog').classList.remove('hidden');el('chapterDialog').scrollTop=0;el('chapterNext').focus({preventScroll:true});}
-function seaAdvance(){if(!seaDialog)return;if(++seaDialog.index<seaDialog.lines.length){el('chapterText').textContent=seaDialog.lines[seaDialog.index];el('chapterDialog').scrollTop=0;return;}const cb=seaDialog.after;seaDialog=null;el('chapterDialog').classList.add('hidden');cb?.();saveSea();if(!seaDialog)el('chapterWorld').focus();}
+function seaTalk(title,lines,after){seaKeys.clear();seaDialog={title,lines,index:0,after};el('chapterPause').disabled=true;el('chapterSpeaker').textContent=title;el('chapterText').textContent=lines[0];el('chapterDialog').classList.remove('hidden');el('chapterDialog').scrollTop=0;el('chapterNext').focus({preventScroll:true});}
+function seaAdvance(){if(!seaDialog)return;if(++seaDialog.index<seaDialog.lines.length){el('chapterText').textContent=seaDialog.lines[seaDialog.index];el('chapterDialog').scrollTop=0;return;}const cb=seaDialog.after;seaDialog=null;el('chapterPause').disabled=false;el('chapterDialog').classList.add('hidden');cb?.();saveSea();if(!seaDialog)el('chapterWorld').focus();}
 const dockWorker={x:8,z:11,kind:'dockworker',name:'해온 · 부두 정비공'};
 const dockLog={x:11.4,z:9,kind:'docklog',name:'부두 등불 교대표'};
 const dockLogLines=['판자를 긁어 색 대신 홈을 새겼다. “안개가 두꺼운 날엔 색을 못 보니, 줄을 잡은 사람이 홈을 만져 확인한다.”','출항 명단이 비어 있는 날에도 등불 교대는 적혀 있다. 해온은 “돌아올 사람이 없는지 어떻게 알아요?”라고 덧붙였다.'];
@@ -360,7 +360,12 @@ function seaArenaTick(dt){
  for(const h of b.bursts.splice(0))seaEffects.push({kind:'enemy',boss:true,water:true,x:h.x,z:h.z,r:h.r,life:.65,max:.65});
  for(let i=seaEffects.length-1;i>=0;i--)if((seaEffects[i].life-=dt)<=0)seaEffects.splice(i,1);
 }
-function pauseSea(){seaPaused=!seaPaused;seaKeys.clear();el('chapterPause').textContent=seaPaused?'계속하기':'일시정지';}
+function pauseSea(){
+ if(seaDialog)return;
+ seaPaused=!seaPaused;seaKeys.clear();
+ el('chapterPause').textContent=seaPaused?'계속하기':'일시정지';
+ el('seaNextPlanet').disabled=seaPaused;
+}
 function seaPauseInBackground(){
  if(!seaPaused&&!seaDialog)pauseSea();
 }
@@ -395,7 +400,7 @@ window.recommandSea={snapshot:()=>JSON.parse(JSON.stringify({state:seaState,play
 if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('recommand-ready'));
 
 el('seaNextPlanet').onclick=()=>{
- if(seaDialog||seaArena||!seaState.boss.rewritten)return;
+ if(seaPaused||seaDialog||seaArena||!seaState.boss.rewritten)return;
  seaTalk('무명으로 가는 항로',SWAEHAE_SCENES.departure,()=>{
   if(!saveSea())return;
   if(window.parent!==window)parent.postMessage({type:'recommand-switch',chapter:'mumyeong',journey:true},'*');
