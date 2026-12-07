@@ -1,5 +1,5 @@
 import {readTravelerName} from './late-state.js';
-import {installBackupBridge,chapterSaveGuard,CHAPTER_SAVE_CONFLICT} from './backup-bridge.js';
+import {installBackupBridge,chapterSaveGuard,CHAPTER_SAVE_CONFLICT,launcherBackupOpen} from './backup-bridge.js';
 import {Renderer,Geometry} from './engine.js';
 import {SoftwareRenderer} from './software.js';
 import {snapshot,decode} from './save.js';
@@ -324,7 +324,7 @@ addEventListener('keydown',e=>{
  if(k==='c'){curve=curve>0?0:.012;$('curve').value=curve;$('curveValue').textContent=curve.toFixed(3);}
  if(k==='m'){mapBig=!mapBig;$('minimap').style.width=mapBig?'min(70vw,420px)':'';$('minimap').style.height=mapBig?'min(70vw,420px)':'';}
 });
-addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();if(started&&!paused&&!study&&!dialog)togglePause();save();});document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();if(started&&!paused&&!study&&!dialog)togglePause();save();}});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();if(launcherBackupOpen(window))return;if(started&&!paused&&!study&&!dialog)togglePause();save();});document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();if(started&&!paused&&!study&&!dialog)togglePause();save();}});
 addEventListener('pagehide',save);
 function tick(dt){
  playerMotion.capture(player);

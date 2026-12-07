@@ -239,6 +239,11 @@ const standaloneStorage=new Proxy({}, {get(_,key){
 const localStorage=standaloneRun.storage;
 const CHAPTER_SAVE_CONFLICT='다른 탭에서 이 행성의 저장이 변경됐습니다. 이 탭의 자동 저장을 중단했습니다. 최신 탭에서 이어가거나 게임을 다시 열어 주세요.';
 
+function launcherBackupOpen(window){
+ try{return window.parent!==window&&window.parent.document.getElementById('journeyBackup')?.open===true;}
+ catch{return false;}
+}
+
 // Compare against the last primary record seen by this session before rotating backups.
 function chapterSaveGuard(read,key){
  let expected;

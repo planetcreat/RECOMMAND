@@ -10,7 +10,9 @@ export function createJourneyBackupUI({document,window,store,frame,names,current
  function close(){
   token++;waiting=false;clearTimeout(timer);plan=null;
   if(locked&&!blocked){frame.contentWindow.postMessage({type:'recommand-backup-unlock'},'*');locked=false;}
-  dialog.close();el('journeyBackupOpen').focus();
+  dialog.close();
+  if(current()&&ready()&&!blocked)frame.focus();
+  else el('journeyBackupOpen').focus();
  }
  function lockedReady(ok){waiting=false;clearTimeout(timer);controls(ok);message(ok?'현재 기록을 백업하거나 통합 백업 파일을 선택하세요.': '현재 행성의 저장을 확인하지 못했습니다. 기록을 바꾸지 않았습니다. 안내를 닫고 행성의 진행 보관 기능을 확인해 주세요.');}
  el('journeyBackupOpen').onclick=()=>{

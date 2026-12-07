@@ -1,6 +1,6 @@
 import {NAME_RECORD,NAME_ACCEPTANCE,ORBIT_FINAL_CALLS,ORBIT_FINAL_ARRIVAL,ORBIT_FINAL_ASSEMBLY,snowObjective} from './late-story.js';
 import {revealTravelerName,acceptTravelerName,travelerName,readTravelerName,recordFinalSignal} from './late-state.js';
-import {installBackupBridge,chapterSaveGuard,CHAPTER_SAVE_CONFLICT} from './backup-bridge.js';
+import {installBackupBridge,chapterSaveGuard,CHAPTER_SAVE_CONFLICT,launcherBackupOpen} from './backup-bridge.js';
 import {Renderer,Geometry} from './engine.js';
 import {SoftwareRenderer} from './software.js';
 import {WorldArt,UI_CANVAS_FONT,whenUiFontReady} from './art.js';
@@ -860,7 +860,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>lateKeys.delete(e.key.toLowerCase()));
 function lateSuspend(){lateKeys.clear();if(lateStarted&&!lateDialogue&&!lateOverlay)latePaused=true;lateSave();lateUpdateHUD();}
-addEventListener('blur',lateSuspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)lateSuspend();});addEventListener('pagehide',lateSave);
+addEventListener('blur',()=>{lateKeys.clear();if(!launcherBackupOpen(window))lateSuspend();});document.addEventListener('visibilitychange',()=>{if(document.hidden)lateSuspend();});addEventListener('pagehide',lateSave);
 lateEl('lateWorld').addEventListener('webglcontextlost',e=>{e.preventDefault();latePaused=true;lateSave();lateToast('화면 연결이 중단되었습니다. 진행은 보관했으며 새로고침 후 이어갈 수 있습니다.');});
 if(!lateLoad.state)lateEl('lateContinue').hidden=true;
 lateSet('saveNotice',lateLoad.error?'기록 확인: '+lateLoad.error+'\n기존 원본은 삭제하지 않았습니다. 상단 진행 보관에서 원본을 남길 수 있습니다.':lateLoad.state?(lateLoad.source==='backup'?'이전 자동 저장을 발견했습니다. 기억 이어가기로 복구합니다.':'이 행성의 저장된 여정을 발견했습니다.'):'이 주소에 저장된 '+lateConfig.name+' 기록이 없습니다. 앞선 행성의 기록은 유지됩니다.');
