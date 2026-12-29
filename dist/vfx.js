@@ -1,6 +1,20 @@
 import {Geometry} from './engine.js';
 // Presentation only. No collision, health, cooldown or gameplay random stream is touched.
 export const FX_PALETTES={slash:[.65,.95,.86],wave:[.35,.85,.88],enemy:[.95,.3,.19],boss:[1,.65,.24]};
+export function combatSpritePose(effects,alpha,dashBlend,invulnerable,clock){
+ const unit=value=>Math.min(1,Math.max(0,value));
+ let pulse=0;
+ for(let i=effects.length-1;i>=0;i--){
+  const effect=effects[i];
+  if(effect.kind!=='slash'&&effect.kind!=='wave')continue;
+  const progress=unit(1-(effect.life+(1-unit(alpha))/60)/effect.max);
+  pulse=Math.sin(Math.PI*progress**.68)**2*(effect.kind==='slash'?1:.72);
+  break;
+ }
+ const dash=unit(dashBlend/.86),dashFade=.35*dash*dash*(3-2*dash);
+ const flash=.48*(.5+.5*Math.sin(clock*38))*unit(invulnerable/.12);
+ return {width:1+.14*pulse,height:1-.095*pulse,opacity:1-Math.max(dashFade,flash)};
+}
 export function effectFrame(effect){return Math.min(3,Math.max(0,Math.floor((1-effect.life/effect.max)*4)));}
 export function floorQuad(x,y,z,r,angle=0){const c=Math.cos(angle),s=Math.sin(angle);return[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>[x+(a*c-b*s)*r,y,z+(a*s+b*c)*r]);}
 export function uprightQuad(x,y,z,w,h,angle=0,tilt=0){const c=Math.cos(angle),s=Math.sin(angle);return[[-.5,0],[.5,0],[.5,1],[-.5,1]].map(([a,b])=>[x+a*w*c+b*h*tilt*s,y+b*h,z+a*w*s-b*h*tilt*c]);}
@@ -17,6 +31,10 @@ export class CombatVFX{
     this.r.effect(tex,uprightQuad(e.x+Math.cos(a)*1.15,y,e.z+Math.sin(a)*1.15,4.3,2.8,a+Math.PI/2,.28),fade);
    }else if(e.kind==='wave'||isBoss){
     const radius=e.kind==='wave'?.65+t*5.35:e.r*(.94+t*.12),height=(isBoss?2.3:1.15)*Math.sin(Math.PI*(.12+t*.88));
+    if(e.inner){
+     g.ring(e.x,y+.18,e.z,e.r,col.map(v=>v*fade),40,e.r-e.inner);
+     continue;
+    }
     this.r.effect(tex,floorQuad(e.x,y+.22,e.z,radius*1.12,clock*.08),fade*(isBoss?.9:1));
     for(let i=0;i<40;i++){const a=i/40*TAU,b=(i+1)/40*TAU,ra=radius*(1+.025*Math.sin(i*3+t*8));g.quad([e.x+Math.cos(a)*ra,y,e.z+Math.sin(a)*ra],[e.x+Math.cos(b)*ra,y,e.z+Math.sin(b)*ra],[e.x+Math.cos(b)*(ra-.13),y+height*(.45+.55*Math.abs(Math.sin(i*1.7))),e.z+Math.sin(b)*(ra-.13)],[e.x+Math.cos(a)*(ra-.13),y+height*(.45+.55*Math.abs(Math.sin(i*1.7))),e.z+Math.sin(a)*(ra-.13)],col.map(v=>v*(.55+.45*fade)));}
     for(let i=0;i<(isBoss?12:8);i++){const a=i/12*TAU+t*.35,r=radius*(.5+.45*(i%3)/2);const x=e.x+Math.cos(a)*r,z=e.z+Math.sin(a)*r,h=Math.sin(Math.PI*t)*(isBoss?2.4:1.5);g.cone(x,y+h,z,.09+.08*fade,.25+.35*fade,col,4);if(i%3===0)this.r.effect(tex,uprightQuad(x,y,z,.65,1.5+h,a,.1),fade*.35);}

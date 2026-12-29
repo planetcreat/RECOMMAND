@@ -19,10 +19,46 @@ test('special quest needs three preconditions (all combinations)',()=>{for(let i
 test('special quest is not offered normally; changed world creates an optional offer',()=>{const h=boot(),{a}=h;begin(h);move(a,a.SCOUT);a.interact();close(a);assert.equal(a.state().sidequest,0);assert.equal(h.get('choices'),null);move(a,a.OLD_SURVEY);a.interact();close(a);move(a,a.ECHO_SITES[0]);a.interact();close(a);assert(!a.state().anomaly);seal(h,0);move(a,a.ECHO_SITES[0]);a.interact();close(a);assert(a.state().anomaly);move(a,a.SCOUT);a.interact();close(a);assert(!h.get('dialog').classList.contains('hidden'));h.get('choices').children[1].click();assert.equal(a.state().sidequest,0);a.interact();close(a);h.get('choices').children[0].click();for(const p of [...a.ECHO_SITES].reverse()){move(a,p);a.interact();close(a);}move(a,a.SCOUT);a.interact();close(a);assert(a.state().intel);assert(a.journal().some(e=>e.lines.includes(BOSS.intelligence)));assert(a.restore());assert(a.state().intel);});
 test('observing before reading the record does not permanently miss the special quest',()=>{const h=boot();begin(h);seal(h,0);move(h.a,h.a.ECHO_SITES[0]);h.a.interact();close(h.a);assert(!canOfferSurvey(h.a.state()));move(h.a,h.a.OLD_SURVEY);h.a.interact();close(h.a);assert(canOfferSurvey(h.a.state()));});
 test('boss executes exactly three expanding pulses and opens a recovery window',()=>{const e={};beginPulseSequence(e);const r=[];for(let i=0;i<200;i++)advancePulseSequence(e,1/60,x=>r.push(x));assert.deepEqual(r,[4.2,5.2,6.4]);assert.equal(e.cd,2.8);assert(!e.sequence);});
+test('the guardian alternates a full third pulse with a band that leaves the center safe',()=>{
+ for(const [cycle,inside,hp] of [[1,2,84],[2,2,100],[2,5,84],[2,7,100]]){
+  const h=boot(),{a}=h;begin(h);
+  for(let i=0;i<3;i++)seal(h,i);
+  const boss=a.enemies.find(e=>e.id===99);
+  Object.assign(a.player,{x:boss.x,z:boss.z+inside,hp:100,inv:0});
+  boss.pulseCycles=cycle-1;beginPulseSequence(boss);boss.pulse=2;boss.wind=.01;
+  a.tick(1/60);
+  assert.equal(a.player.hp,hp);
+ }
+});
 test('boss pulse cancellation does not continue after player respawn',()=>{const e={};beginPulseSequence(e);let n=0;advancePulseSequence(e,5,()=>{n++;e.sequence=false;});assert.equal(n,1);});
 test('basic attack is directional and respects cooldown',()=>{const{a}=boot();a.start();const[e,f]=a.enemies;e.x=0;e.z=5;f.x=0;f.z=9;a.action('attack');assert(e.hp<48);assert.equal(f.hp,48);const hp=e.hp;a.action('attack');assert.equal(e.hp,hp);});
 test('dormant boss cannot be damaged',()=>{const{a}=boot();a.start();const b=a.enemies.find(e=>e.id===99);move(a,b);a.action('skill');assert.equal(b.hp,b.max);});
 test('invulnerability prevents repeat hits; death stops dash and retains progress',()=>{const{a}=boot();a.start();a.action('dash');a.takeDamage(20);assert.equal(a.player.hp,100);a.tick(.3);a.takeDamage(20);a.takeDamage(20);assert.equal(a.player.hp,80);a.tick(.9);a.player.dashTime=.1;a.takeDamage(999);assert.equal(a.player.hp,100);assert.equal(a.player.dashTime,0);assert.equal(a.player.z,7);});
+test('guardian defeat saves a safe nearby retry point and keeps altar progress',()=>{
+ const h=boot(),{a}=h;begin(h);
+ for(let i=0;i<3;i++)seal(h,i);
+ const boss=a.enemies.find(e=>e.id===99),earned=a.player.xp;
+ Object.assign(a.player,{x:boss.home.x,z:boss.home.z+3,hp:BOSS.damage,inv:0});
+ boss.hp=40;
+ beginPulseSequence(boss);boss.wind=.01;
+ a.tick(1/60);
+ const rest={x:a.player.x,z:a.player.z};
+ const distance=Math.hypot(rest.x-boss.home.x,rest.z-boss.home.z);
+ assert(distance>18&&distance<20);
+ assert(a.obstacles.every(o=>Math.hypot(rest.x-o.x,rest.z-o.z)>o.r+.42));
+ assert.equal(a.player.hp,100);assert.equal(a.player.xp,earned);
+ assert.equal(boss.hp,boss.max);assert.equal(boss.sequence,false);
+ assert(a.state().seals.every(Boolean));assert(!a.state().boss);
+ assert(a.restore());assert.equal(a.player.x,rest.x);assert.equal(a.player.z,rest.z);
+ // A save can restore a guardian near the rest point from a previous encounter.
+ Object.assign(boss,{x:rest.x+3,z:rest.z});
+ beginPulseSequence(boss);boss.wind=.01;
+ for(let i=0;i<1800;i++)a.tick(1/60);
+ assert.equal(a.player.hp,100);assert(Math.hypot(boss.x-boss.home.x,boss.z-boss.home.z)<=.25);
+ Object.assign(a.player,{x:boss.x,z:boss.z+3,inv:0});
+ for(let i=0;i<180;i++)a.tick(1/60);
+ assert(a.player.hp<100);
+});
 test('saving preserves living enemies and corrupted primary falls back to backup',()=>{const h=boot(),{a}=h;a.start();a.damageEnemy(a.enemies[0],20);a.save();a.player.x=2;a.save();h.storage.set('recommand-save-v1','bad');assert(a.restore());assert.equal(a.enemies[0].hp,28);});
 test('failed restore is atomic',()=>{const h=boot();h.a.start();const before=JSON.stringify(h.a.state());h.storage.set('recommand-save-v1','{}');h.storage.set('recommand-save-v1.backup','{}');assert(!h.a.restore());assert.equal(JSON.stringify(h.a.state()),before);});
 test('new game confirmation protects prior saves',()=>{const h=boot();h.storage.set('recommand-save-v1','existing');h.confirm(false);h.get('start').click();assert.equal(h.storage.get('recommand-save-v1'),'existing');assert(!h.get('overlay').classList.contains('hidden'));});

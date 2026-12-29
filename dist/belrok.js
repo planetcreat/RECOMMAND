@@ -2,8 +2,13 @@
 export const BELROK={x:0,z:-54,hp:360,device:{x:-9,z:-48},entry:{x:0,z:-44},radius:12};
 export const BELROK_PHASES={outWarn:['토출 예고',1.8],out:['토출',1.2],returnWarn:['회수 예고 · 역류에 대비',2.8],back:['회수',1.2],lockWarn:['압력 봉쇄 예고',1.5],lock:['압력 봉쇄',1.5],open:['과압 방출 · 가슴 노출',3.4]};
 export function createBelrok(){return{active:false,hp:BELROK.hp,hero:100,phase:'outWarn',time:0,cycle:0,diverted:false,invul:0,slash:0,wave:0,dash:0,dashing:0,hazards:[],bursts:[],message:'',shieldFlash:0};}
+function hasAlternatingCurrents(b){return b.cycle%2===0;}
 function patternBelrok(b,p){
  const make=(x,z,r,at=0)=>({x,z,r,at,done:false});
+ if(b.phase==='outWarn'&&hasAlternatingCurrents(b)){
+  const first=b.cycle%4===0?1:-1;
+  return [first,-first].flatMap((side,wave)=>[-7,-2.4,2.4,7].map(offset=>make(side*3.7,BELROK.z+offset,2.3,wave*.6)));
+ }
  if(b.phase==='outWarn')return Array.from({length:8},(_,i)=>{const a=i*Math.PI/4+b.cycle*.18;return make(Math.cos(a)*7,BELROK.z+Math.sin(a)*7,2.15);});
  if(b.phase==='returnWarn')return[-7,-3.5,0,3.5,7].map((x,i)=>make(x,BELROK.z+(i%2?-3:2),2.15));
  if(b.phase==='lockWarn')return[-1,0,1].map((v,i)=>make(Math.max(-10,Math.min(10,p.x+v*3)),Math.max(-64,Math.min(-44,p.z+v)),2.1,i*.38));
@@ -43,7 +48,10 @@ export function tickBelrok(b,p,dt){
   if(b.time+1e-8>=duration){const next={outWarn:'out',out:'returnWarn',returnWarn:'back',back:b.diverted?'open':'lockWarn',lockWarn:'lock',lock:'open',open:'outWarn'}[b.phase];enterBelrok(b,next,p);}
  }
 }
-export function belrokPhaseText(b){return BELROK_PHASES[b.phase]?.[0]||({won:'명령 장치 조사 · E',lost:'항구로 귀환'}[b.phase]||'');}
+export function belrokPhaseText(b){
+ if((b.phase==='outWarn'||b.phase==='out')&&hasAlternatingCurrents(b))return BELROK_PHASES[b.phase][0]+' · 두 물줄기가 차례로 옵니다';
+ return BELROK_PHASES[b.phase]?.[0]||({won:'명령 장치 조사 · E',lost:'항구로 귀환'}[b.phase]||'');
+}
 export const BELROK_CLUE='나루: “갈라진 원은 정비 수로의 표식이에요. 문지기의 수압계가 거꾸로 꺾일 때, 회수 전에 그 장치를 열어요. 돌아오는 물이 옆길로 빠지면 가슴 덮개가 오래 열릴 거예요.”';
 export const BELROK_ENDING=[
  '벨로크의 가슴 덮개 안에서 오래된 명령이 반복된다.\n[항로를 봉쇄하라. 안전은 정지된 상태로 유지한다.]',
@@ -51,5 +59,5 @@ export const BELROK_ENDING=[
  '주인공이 명령을 다시 쓴다.\nRE:COMMAND — 돌아올 길을 지켜라.',
  '벨로크의 수압계가 천천히 가운데로 돌아온다. 제방 바깥의 문은 열리고, 되돌림 수로에는 작은 등불이 켜진다.\n[귀환 항로 보호. 출항 여부는 주민에게 위임.]',
  '나루: “오늘은 항구부터 손볼게요. 내일 배를 띄울지는…… 우리가 정하죠.”\n도하: “저는 한 번 더 띄워 볼래요.”',
- '쇄해 1막 완료 · 돌아오는 길\n수호자는 항로를 지키고, 사람들은 떠날 때를 고른다. 다음 행성의 항로는 후속 제작에서 이어집니다.'
+ '쇄해 1막 완료 · 돌아오는 길\n수호자는 항로를 지키고, 사람들은 떠날 때를 고른다.\n준비되면 화면 위의 ‘무명으로 출발’을 선택하세요.'
 ];
