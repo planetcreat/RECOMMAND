@@ -40,7 +40,7 @@ GitHub에서 HTML 파일을 눌렀을 때 보이는 코드 화면은 게임이 �
 
 ### 설치 없이 웹에서 바로 열기 (새 음악 포함)
 
-**[v0.6.4-preview.8 후보 웹 실행](https://raw.githack.com/planetcreat/RECOMMAND/4544d4dda035dcfa0c73641631166803d026cd63/release/PLAY-RECOMMAND.html)** — 공개 GitHub의 특정 커밋을 보여 주는 외부 미리보기 서비스입니다. `External Content Notice`가 나오면 저장소와 파일 이름을 확인하고 `Open the page`를 누르세요.
+**[v0.6.4-preview.8 후보 웹 실행](https://raw.githack.com/planetcreat/RECOMMAND/053fed3d92b12bc0f123280ecce7c4e2047b7e8a/release/PLAY-RECOMMAND.html)** — 공개 GitHub의 특정 커밋을 보여 주는 외부 미리보기 서비스입니다. `External Content Notice`가 나오면 저장소와 파일 이름을 확인하고 `Open the page`를 누르세요.
 
 - 인터넷 연결이 필요하고, 외부 서비스 상태의 영향을 받습니다.
 - 웹 주소와 내려받은 HTML은 저장 공간이 서로 다릅니다. 진행을 옮기려면 **진행 보관 → 전체 기록 내보내기**로 파일을 만들고, 옮길 실행판에서 그 파일을 골라 확인한 뒤 복원하세요.
