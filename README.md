@@ -6,7 +6,7 @@
 
 전투만으로 끝나지 않습니다. **주민의 말을 듣고, 장치를 직접 살피고, 모은 근거를 바탕으로 명령을 선택하는 게임**입니다.
 
-> **이 브랜치(main)는 공개 안정판 v0.6.3의 소스입니다.** 플레이는 아래 Releases의 최신 실행판(v0.6.4-preview.7)을 권장합니다. 최신 개발판의 소스와 기록은 [`audio-v0.6.4-preview` 브랜치](https://github.com/planetcreat/RECOMMAND/tree/audio-v0.6.4-preview)에 있고, 이 README의 기능·검증 설명과 화면 사진도 그 개발판 기준입니다.
+> **이 브랜치(main)는 공개 안정판 v0.6.3의 소스입니다.** 다운로드용 최신 실행판은 v0.6.4-preview.7이고, 새 배경음악이 들어간 preview.8 후보는 아래 [웹 실행](#web)에서 바로 플레이할 수 있습니다. 최신 개발판의 소스와 기록은 [`audio-v0.6.4-preview` 브랜치](https://github.com/planetcreat/RECOMMAND/tree/audio-v0.6.4-preview)에 있고, 이 README의 기능·검증 설명과 화면 사진도 그 개발판 기준입니다.
 
 | 항목 | 내용 |
 | --- | --- |
@@ -18,6 +18,8 @@
 | 기록 | [변경 기록](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/CHANGELOG.md) · [버전 기준](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/docs/VERSIONING.md) · [오디오 안내](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/docs/AUDIO.md) |
 
 > **preview.7에서 달라진 점:** 165Hz 같은 고주사율 모니터에서도 그리기를 초당 60회로 제한하고, 일시정지 중에는 거의 그리지 않아 CPU 사용량이 크게 줄었습니다. 네 보스전에 새 공격 패턴이 생겼고, 행성별 현재 목표 안내가 실제 진행에 맞게 정리됐습니다. 유온 패배 뒤에는 가까운 쉼터에서, 환성 최종전 뒤에는 원탁 한 곳에서 이어갑니다. 자세한 내용은 [변경 기록](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/CHANGELOG.md)에 있습니다.
+
+> **preview.8 후보에서 달라진 점:** 네 행성의 배경음악을 여러 악기가 함께 연주하는 오케스트라 편성으로 새로 만들었습니다. 무명에서 오답을 골라도 힌트를 보고 다시 시도할 수 있고, 쇄해 결말에서 바로 무명으로 출발할 수 있습니다. 릴리스 전이라 **지금은 아래 [웹 실행](#web)에서만** 플레이할 수 있습니다.
 
 ---
 
@@ -36,9 +38,11 @@
 
 GitHub에서 HTML 파일을 눌렀을 때 보이는 코드 화면은 게임이 아닙니다. 파일을 내려받아 브라우저로 열어 주세요. 채팅 앱이나 문서 앱의 미리보기에서는 실행되지 않을 수 있습니다.
 
-### 설치 없이 웹에서 바로 열기
+<a id="web"></a>
 
-**[v0.6.4-preview.7 웹 실행](https://raw.githack.com/planetcreat/RECOMMAND/7d81bee49de0a556fe75f94a95f107e731567420/release/PLAY-RECOMMAND.html)** — 공개 GitHub의 특정 커밋을 보여 주는 외부 미리보기 서비스입니다. `External Content Notice`가 나오면 저장소와 파일 이름을 확인하고 `Open the page`를 누르세요.
+### 설치 없이 웹에서 바로 열기 (새 음악 포함)
+
+**[v0.6.4-preview.8 후보 웹 실행](https://raw.githack.com/planetcreat/RECOMMAND/053fed3d92b12bc0f123280ecce7c4e2047b7e8a/release/PLAY-RECOMMAND.html)** — 공개 GitHub의 특정 커밋을 보여 주는 외부 미리보기 서비스입니다. `External Content Notice`가 나오면 저장소와 파일 이름을 확인하고 `Open the page`를 누르세요.
 
 - 인터넷 연결이 필요하고, 외부 서비스 상태의 영향을 받습니다.
 - 웹 주소와 내려받은 HTML은 저장 공간이 서로 다릅니다. 진행을 옮기려면 **진행 보관 → 전체 기록 내보내기**로 파일을 만들고, 옮길 실행판에서 그 파일을 골라 확인한 뒤 복원하세요.
@@ -277,12 +281,12 @@ RE:COMMAND의 중심은 **관찰을 통해 판단의 근거를 얻는 것**입�
 | 장면 | 곡 | 구성 |
 | --- | --- | --- |
 | 오프닝·엔딩 크레딧 | 첫 신호 (메인 테마) | 120 BPM 32마디 · 하프와 피아노 위 플루트 주제, 후반에 저음·화음·종 합주 |
-| 유온 | 남겨진 숨 | 82 BPM · 업라이트 피아노와 플루트 |
-| 쇄해 | 닻 아래의 물결 | 큰 박 58 BPM · 하프 셋잇단 위의 첼로 선율 |
-| 무명 | 눈에 남은 이름 | 57 BPM 세 박 · 피아노·첼로와 가끔 울리는 종 |
-| 환성 | 대답이 닿는 궤도 | 52 BPM · 길게 남는 낮은 현과 띄엄띄엄한 피아노 |
+| 유온 | 남겨진 숨 | 90초 · 플루트와 하프에서 바이올린, 오보에와 클라리넷을 거쳐 전체 합주 |
+| 쇄해 | 닻 아래의 물결 | 92초 · 하프 물결 위의 첼로, 오보에의 대답, 호른과 팀파니 |
+| 무명 | 눈에 남은 이름 | 88초 왈츠 · 눈처럼 내려오는 하프와 종, 클라리넷, 호른과 첼로 |
+| 환성 | 대답이 닿는 궤도 | 92초 · 낮은 현과 피아노, 솔로 바이올린, 호른이 더해지는 넓은 합주 |
 
-선율·화성·믹스는 이 프로젝트에서 작성했고, 악기 소리는 Versilian Studios의 VSCO 2 Community Edition 녹음(CC0 1.0)을 사용했습니다. 메인 테마 후반의 저음과 종소리 일부는 코드로 직접 합성했습니다. 다섯 곡은 Opus 음원으로 통합 실행판에 내장되어 인터넷 연결 없이 반복 재생됩니다. 개별 행성 HTML의 음악, 보스전 음악과 전 행성 효과음 통일은 후속 작업입니다. 녹음 출처와 다시 믹싱하는 방법, 내장 음성의 제공처와 권한은 [오디오 안내](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/docs/AUDIO.md)에 정리했습니다.
+행성곡 네 곡은 현악 합주·목관·호른·하프·타악기를 포함해 곡마다 15~19개 파트로 구성했습니다. 선율·화성·믹스는 이 프로젝트에서 작성했고, 악기 소리는 Versilian Studios의 VSCO 2 Community Edition 녹음(CC0 1.0)을 사용했습니다. 메인 테마 후반의 저음과 종소리 일부는 코드로 직접 합성했습니다. 다섯 곡은 Opus 음원으로 통합 실행판에 내장되어 인터넷 연결 없이 반복 재생됩니다. 개별 행성 HTML의 음악, 보스전 음악과 전 행성 효과음 통일은 후속 작업입니다. 녹음 출처와 다시 믹싱하는 방법, 내장 음성의 제공처와 권한은 [오디오 안내](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/docs/AUDIO.md)에 정리했습니다.
 
 ---
 
@@ -345,7 +349,7 @@ RE:COMMAND의 중심은 **관찰을 통해 판단의 근거를 얻는 것**입�
 
 ## 📁 프로젝트 구조와 소스 실행
 
-Node.js 20 이상이 필요합니다. 외부 패키지 설치 없이 실행할 수 있습니다. 아래 명령은 지금 받은 브랜치의 소스를 실행합니다. main은 v0.6.3, `audio-v0.6.4-preview`는 최신 개발판입니다.
+Node.js 20 이상이 필요합니다. 외부 패키지 설치 없이 실행할 수 있습니다. 아래 명령은 지금 받은 브랜치의 소스를 실행합니다. main은 v0.6.3, `audio-v0.6.4-preview`는 최신 개발판입니다. `browser-qa.py`와 아래 표의 음악·통합 백업 파일은 개발판에만 있습니다.
 
 ```sh
 node server.mjs
@@ -364,6 +368,9 @@ node build-source.mjs
 
 # 자동 검사
 node --test tests/*.test.mjs
+
+# 실제 Chrome 자동 점검 (Python Playwright와 Chrome 필요)
+python3 tests/browser-qa.py
 ```
 
 ### 이동과 프레임 처리
@@ -383,11 +390,14 @@ node --test tests/*.test.mjs
 | `dist/late-*.js` | 무명·환성의 이야기·진행·전투·보스. |
 | `dist/engine.js`, `software.js`, `math.js` | GPU/CPU 렌더링, 곡면 방향, 이동과 표시 계산. |
 | `dist/briefing.js`, `launcher.js`, `launcher.css` | 통합판의 이야기 안내와 화면 전환. |
+| `dist/journey-backup*.js`, `save.js`, `storage-scope.js` | 저장 검사, 네 행성 통합 백업·복원, 검증 저장 분리. |
+| `dist/music.js`, `render-orchestra.mjs`, `render-music.mjs` | 음악 재생, 행성곡과 메인 테마를 만드는 도구. |
 | `release/` | 실제 배포할 HTML 실행판. |
-| `tests/` | 자동 검사와 별도 브라우저 검증용 서버. |
+| `tests/` | 자동 검사, Chrome 자동 점검(`browser-qa.py`), 별도 브라우저 검증용 서버. |
+| [CHANGELOG.md](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/CHANGELOG.md), [DEVELOPMENT-PLAN.md](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/DEVELOPMENT-PLAN.md) | 버전별 변경 기록과 다음 개발 계획. |
 | [VERIFICATION.md](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/VERIFICATION.md) | **제작자용 스포일러 포함.** 실제 확인한 경로와 검증의 한계. |
-| [VISUAL-GUIDE.md](VISUAL-GUIDE.md) | 그래픽 자산과 표현 방향. |
-| [STORY.md](STORY.md), [ENDING-SCENE.md](ENDING-SCENE.md) | **제작자용 스포일러 포함.** 이야기 설계와 최종장 대본. |
+| [VISUAL-GUIDE.md](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/VISUAL-GUIDE.md) | 그래픽 자산과 표현 방향. |
+| [STORY.md](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/STORY.md), [ENDING-SCENE.md](https://github.com/planetcreat/RECOMMAND/blob/audio-v0.6.4-preview/ENDING-SCENE.md) | **제작자용 스포일러 포함.** 이야기 설계와 최종장 대본. |
 
 브라우저 검증 서버는 실제 플레이 주소와 분리됩니다. `node tests/browser-journey-qa.mjs`의 **4182**는 빈 저장에서 직접 플레이하는 용도이며 진행을 만들어 넣지 않습니다. `node tests/browser-shared-qa.mjs`의 **4181**은 명시적 버튼으로 합성 저장을 넣어 공동 결말을 점검하는 용도입니다. 두 검증을 혼동하지 않도록 화면에 표시합니다.
 
@@ -408,7 +418,7 @@ node --test tests/*.test.mjs
 | 배경음악 | 통합 실행판: 메인 테마와 행성곡 4곡(내장 Opus)을 Web Audio로 반복 재생 |
 | 소스 실행·빌드·검사 | Node.js 20 이상, 외부 패키지 설치 불필요 |
 | 배포 파일 | 코드·스타일·그림이 내장된 단일 HTML |
-| 실제 검증 환경 | Windows의 Chrome 확장 연결. Edge와 다양한 PC의 추가 점검은 진행 예정 |
+| 실제 검증 환경 | Windows PC의 Chrome, 자동 점검용 헤드리스 Chrome. Edge와 다양한 PC는 아직 확인하지 않았습니다 |
 
 스마트폰 터치 전용 조작과 게임패드 지원은 정식 지원 범위로 검증하지 않았습니다.
 
@@ -431,9 +441,9 @@ node --test tests/*.test.mjs
 
 | 구분 | 상태 |
 | --- | --- |
-| 자동 검사 | **개발판 183개 통과.** 전투·저장·분기·렌더링 계산·통합판·첫 화면 판정·저장 복구·행성 전환·대화 입력·공략 정보 비공개를 검사합니다. 공개 v0.6.3은 86개. |
+| 자동 검사 | **개발판 185개 통과.** 헤드리스 Chrome으로 다섯 곡의 반복, 쇄해·무명 진행, 유온 쉼터, 통합 저장 복원과 되돌리기도 확인합니다. 전투·저장·분기·렌더링 계산·통합판·첫 화면 판정·저장 복구·행성 전환·대화 입력·공략 정보 비공개를 검사합니다. 공개 v0.6.3은 86개. |
 | 실제 PC Chrome | preview.6·preview.7 변경을 별도 검증 저장에서 확인했습니다. preview.7에서는 목표 안내, 유온 쉼터, 그리기 횟수 상한(플레이 초당 60·일시정지 10)을 확인했습니다. preview.6에서는 첫 화면 버튼의 각 경우(새 시작·이어가기·다음 행성·백업 재개·손상 확인·완료 후), 여정 안내, 행성 사이 이동 대사, 쇄해 위치 재개, 환성 마지막 전투 승리와 그 뒤 장면, 공동 결말과 크레딧, 오프닝이 포함됩니다. |
-| 배경음악 | 음량, 행성 이동 때 전환, 반복 경계, 음성 중 줄임을 측정으로 확인했습니다. 스피커 청취 평가는 남아 있습니다. 측정에서 무명 곡 반복 경계의 짧은 소리 빈틈이 보여 다음 버전에서 고칠 예정입니다. |
+| 배경음악 | 음량, 행성 이동 때 전환, 반복 경계, 음성 중 줄임을 측정으로 확인했습니다. 새 행성곡 네 곡은 제작자가 비교해 듣고 확정했습니다. |
 | 처음부터 연속 완주 | 2026년 11월 23일 실행판으로 네 행성의 보스·결말·복원을 완주했습니다. preview.7 직전 실행판으로는 Codex가 별도 Chrome에서 새 기록으로 네 행성과 크레딧까지 완주했습니다. |
 | 캐릭터 애니메이션 | 앞뒤 각 2프레임에 표시 보간·걸음·회피 자세 보정을 적용했습니다. 새 프레임 추가는 남아 있습니다. |
 | 기기 | Windows PC의 Chrome에서 확인했습니다. Edge, 다른 PC, 실제 모바일 기기는 남아 있습니다. |
