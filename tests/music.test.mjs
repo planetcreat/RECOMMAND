@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {setImmediate as settle} from 'node:timers/promises';
-import {PlanetMusic,PLANET_TRACKS,THEME_LOOP_PADDING,readMusicSettings} from '../dist/music.js';
+import {PlanetMusic,PLANET_TRACKS,MUSIC_LOOP_PADDING,MUSIC_LOOP_SECONDS,readMusicSettings} from '../dist/music.js';
 import {launcherHarness} from './launcher-harness.mjs';
 
 function harness(){
@@ -72,18 +72,40 @@ test('the opening leads to Yuon and trusted credits messages select and restore 
  assert.match(elements.musicStatus.textContent,/대답이 닿는 궤도/);
 });
 
-test('only the main theme skips its encoder padding on playback and on repeat',async()=>{
+test('every track starts and repeats inside its encoder padding',async()=>{
  const {music}=harness();
- music.select('theme');
- assert.equal(await music.enable(true),true);
- const theme=music.track.source;
- assert.equal(theme.offset,THEME_LOOP_PADDING);
- assert.equal(theme.loopStart,THEME_LOOP_PADDING);
- assert(Math.abs(theme.loopEnd-theme.loopStart-64)<1e-8);
- music.select('yuon');
- await settle();
- assert.equal(music.track.source.offset,0);
- assert.equal(music.track.source.loopStart,undefined);
+ assert.deepEqual(Object.keys(MUSIC_LOOP_SECONDS).sort(),Object.keys(PLANET_TRACKS).sort());
+ await music.enable(true);
+ for(const chapter of Object.keys(PLANET_TRACKS)){
+  music.select(chapter);await settle();
+  const {source}=music.track;
+  assert.equal(music.track.chapter,chapter);
+  assert.equal(source.offset,MUSIC_LOOP_PADDING);
+  assert.equal(source.loopStart,MUSIC_LOOP_PADDING);
+  assert(Math.abs(source.loopEnd-source.loopStart-MUSIC_LOOP_SECONDS[chapter])<1e-8);
+ }
+});
+
+test('each recording holds its whole loop with padding on both sides',()=>{
+ for(const [chapter,seconds] of Object.entries(MUSIC_LOOP_SECONDS)){
+  const ogg=fs.readFileSync(new URL('../dist/audio/music/'+chapter+'.ogg',import.meta.url));
+  const preSkip=ogg.readUInt16LE(ogg.indexOf('OpusHead')+10);
+  const granule=Number(ogg.readBigInt64LE(ogg.lastIndexOf('OggS')+6));
+  const duration=(granule-preSkip)/48000;
+  assert(Math.abs(duration-seconds-MUSIC_LOOP_PADDING*2)<.005,chapter+' '+duration);
+ }
+});
+
+test('the loop blend lands on the audio that precedes its start in both channels',async()=>{
+ const h=harness(),rate=1000,length=Math.round((MUSIC_LOOP_SECONDS.mumyeong+MUSIC_LOOP_PADDING*2)*rate);
+ const channels=[0,1].map(c=>Float32Array.from({length},(_,i)=>i<200?.5+c*.1:-.5));
+ h.ctx.decodeAudioData=async()=>({sampleRate:rate,length,numberOfChannels:2,getChannelData:c=>channels[c]});
+ h.music.select('mumyeong');await h.music.enable(true);
+ const end=Math.round(MUSIC_LOOP_PADDING*rate)+Math.round(MUSIC_LOOP_SECONDS.mumyeong*rate);
+ for(const [c,samples] of channels.entries()){
+  assert(Math.abs(samples[end-1]-(.5+c*.1))<1e-6);
+  assert.equal(samples[end-13],-.5);
+ }
 });
 
 test('music waits for enable, loops decoded recordings, crossfades and caches revisited chapters',async()=>{

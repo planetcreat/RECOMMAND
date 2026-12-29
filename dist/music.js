@@ -7,14 +7,15 @@ export const PLANET_TRACKS={
 };
 
 export const MUSIC_KEY='recommand-music-v1';
-export const THEME_LOOP_PADDING=.12;
-export const THEME_LOOP_SECONDS=64;
+export const MUSIC_LOOP_PADDING=.12;
+// Playback length of each arrangement, set here and followed by render-orchestra.mjs.
+export const MUSIC_LOOP_SECONDS={yuon:90,swaehae:92,mumyeong:88,hwanseong:92,theme:64};
 
 // The same notes sit before the loop start and just before the loop end.
 // Blend the two decodes so the last sample leads into the start's own pre-roll.
-function prepareThemeLoop(buffer){
- const start=Math.round(THEME_LOOP_PADDING*buffer.sampleRate);
- const end=start+Math.round(THEME_LOOP_SECONDS*buffer.sampleRate);
+function prepareLoop(buffer,seconds){
+ const start=Math.round(MUSIC_LOOP_PADDING*buffer.sampleRate);
+ const end=start+Math.round(seconds*buffer.sampleRate);
  const blend=Math.round(.012*buffer.sampleRate);
  if(!blend||end>buffer.length)return buffer;
  for(let channel=0;channel<buffer.numberOfChannels;channel++){
@@ -101,7 +102,7 @@ export class PlanetMusic{
   if(!this.buffers.has(chapter)){
    const bytes=Uint8Array.from(atob(this.clips[chapter]),char=>char.charCodeAt(0));
    const decoded=this.context.decodeAudioData(bytes.buffer).then(buffer=>
-    chapter==='theme'?prepareThemeLoop(buffer):buffer
+    prepareLoop(buffer,MUSIC_LOOP_SECONDS[chapter])
    ).catch(error=>{
     this.buffers.delete(chapter);throw error;
    });
@@ -120,12 +121,10 @@ export class PlanetMusic{
    if(this.pending!==request||!this.enabled||this.hidden)return true;
    const ctx=this.context,source=ctx.createBufferSource(),bus=ctx.createGain();
    source.buffer=buffer;source.loop=true;bus.gain.value=0;
-   if(chapter==='theme'){
-    source.loopStart=THEME_LOOP_PADDING;
-    source.loopEnd=THEME_LOOP_PADDING+THEME_LOOP_SECONDS;
-   }
+   source.loopStart=MUSIC_LOOP_PADDING;
+   source.loopEnd=MUSIC_LOOP_PADDING+MUSIC_LOOP_SECONDS[chapter];
    source.connect(bus);bus.connect(this.master);
-   source.start(0,source.loopStart||0);
+   source.start(0,source.loopStart);
    this.retire();
    this.track={chapter,source,bus};
    bus.gain.setTargetAtTime(1,ctx.currentTime,.6);
